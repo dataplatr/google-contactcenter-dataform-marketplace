@@ -1,0 +1,184 @@
+config {
+  type: "table",
+  schema: "Edw",
+    dependencies: ["Touch-factAgentSessionLog"],
+  tags: ["IOR"]
+  }
+
+SELECT
+    SESS.ParentSystemId,
+    SESS.SystemId,
+    SAFE_CAST(FORMAT_DATE("%Y%m%d", APPLYDATE) AS INT64) AS DateId,
+    APPLYDATE AS DateValue,
+    MAX(pg.PersonGuId) AS EmployeeId,
+    SESS.EmployeeNumber,
+    MIN(SESS.CsrStartDateTime) AS SessionStartTime,
+    (MAX(DATETIME_ADD(SESS.CsrStartDateTime, INTERVAL MOD(SessionDuration,(CASE
+                WHEN (SHIFT_DUR < 43200) THEN 43200
+              ELSE
+              86400
+            END
+              )) SECOND))) AS SessionEndTime,
+    DATETIME_DIFF((MAX(DATETIME_ADD(SESS.CsrStartDateTime, INTERVAL MOD(SessionDuration,(CASE
+                  WHEN (SHIFT_DUR < 43200) THEN 43200
+                ELSE
+                86400
+              END
+                )) SECOND))), MIN(SESS.CsrStartDateTime), SECOND) AS SessionDurationSeconds,
+    DATETIME_DIFF((MAX(DATETIME_ADD(SESS.CsrStartDateTime, INTERVAL MOD(SessionDuration,(CASE
+                  WHEN (SHIFT_DUR < 43200) THEN 43200
+                ELSE
+                86400
+              END
+                )) SECOND))), MIN(SESS.CsrStartDateTime), SECOND) / 86400 AS SessionDuration,
+    SUM(SessionDuration)/3600 SessionDurationHours,
+    MAX(LOCS.TZ) AS TimeZoneOffset,
+    MAX(SESS.SystemAgentLogin) AS SourceSystemLoginId,
+    CAST(MAX(SESS.SystemCode) AS string) AS OVSourceSystemId,
+    CAST(MAX(SESS.SystemTypeCode) AS string) AS OVSourceSystemTypeId,
+    MAX(SS.SystemName) AS OVSourceSystemName,
+    SESSION_USER() AS CreateBy,
+    CURRENT_TIMESTAMP() AS CreateDate,
+    'Dataform' AS CreateProcess,
+    SESSION_USER() AS UpdateBy,
+    CURRENT_TIMESTAMP() AS UpdateDate,
+    '' AS UpdateProcess,
+    FALSE AS InactiveInd,
+    CAST(NULL AS TIMESTAMP) AS InactiveDate,
+    '' AS InactiveReason
+  FROM
+    ${ref("Touch-factAgentSessionLog")}  SESS
+  INNER JOIN
+    ${ref("OvProdO-EmpPosAssgsHst")}  EMPS
+  ON
+    SESS.EmployeeNumber = CAST(EMPS.SrcSysEmpId AS STRING)
+    AND DATE(SESS.CsrStartDateTime) BETWEEN DATE_SUB(DATE_TRUNC(CURRENT_DATE(), MONTH), INTERVAL 6 MONTH)
+    AND DATE_ADD(CURRENT_DATE(), INTERVAL 1 DAY)
+    AND DATE(SESS.UtcStartDateTime) BETWEEN DATE_SUB(DATE_SUB(DATE_TRUNC(CURRENT_DATE(), MONTH), INTERVAL 6 MONTH),INTERVAL 2 DAY)
+    AND DATE_ADD(CURRENT_DATE(), INTERVAL 3 DAY)
+  INNER JOIN (
+    SELECT
+      PersonGuId,
+      EmployeeNumber,
+      ROW_NUMBER() OVER (PARTITION BY EmployeeNumber ORDER BY SystemId ASC, LastUpdateDate DESC) RN
+    FROM
+      ${ref("Employee-Person")} 
+    WHERE
+      SystemId IN (2578,
+        2579)
+      AND 
+      InactiveInd = FALSE ) pg
+  ON
+    SESS.EmployeeNumber = pg.EmployeeNumber
+    AND pg.RN=1
+  INNER JOIN (
+    SELECT
+      CAST(cc.Country2dIsoCode AS String) AS CTRY_CD,
+      CAST(ll.LocationCode AS Int64) AS GEO_LOC_CD,
+      CAST(ll.LocationDesc AS String) AS DESC_SHRT,
+      CAST(ll.LocationName AS String) AS DESC_LNG,
+      CASE ll.InactiveInd
+        WHEN TRUE THEN 'N'
+      ELSE
+      'Y'
+    END
+      AS ACTV_FLG,
+      DATETIME(ll.CreateDate) AS ST_D,
+      CASE ll.InactiveInd
+        WHEN TRUE THEN DATETIME(ll.InactiveDate)
+      ELSE
+      '9999-12-31'
+    END
+      AS END_D,
+      CAST(tz.TimeZoneOffset AS INT64)AS TZ,
+      DATETIME(ll.CreateDate) AS LD_D,
+      IFNULL(ll.CreateBy, 'GCP') AS CRT_USR_ID,
+      'GCP' AS CRT_PROC_ID,
+      DATETIME(ll.UpdateDate) AS LST_UPD_D_TM,
+      ll.UpdateBy AS LST_UPD_USR_ID,
+      'GCP' AS LST_UPD_PROC_ID,
+      NULL AS DST_RULE,
+      CAST(IFNULL(tz.TimeZoneOSFName, 'US/Mountain') AS String) AS TZNAME,
+      CAST(lt.LocationTypeCode AS String) AS GEO_LOC_TYPE_CD
+    FROM
+     ${ref("Location-dimLocation")}  ll
+    INNER JOIN
+      ${ref("Location-dimAddress")} ad
+    ON
+   ad.AddressId = ll.AddressId
+    INNER JOIN
+      ${ref("Location-dimCountry")} cc
+    ON
+      cc.CountryId = ad.CountryId
+    INNER JOIN
+      ${ref("Location-dimTimeZone")}  tz
+    ON
+      tz.TimeZoneId = ll.TimeZoneId
+    INNER JOIN
+      ${ref("Location-dimLocationType")}  lt
+    ON
+      lt.LocationTypeId =ll.LocationTypeId
+    WHERE
+      lt.LocationTypeCode <> 'GL'
+      AND ll.LocationTypeId NOT IN (11,
+        12)
+      AND CAST(ll.LocationCode AS String) NOT IN ('UND',
+        '99999')) LOCS
+  ON
+    EMPS.GeoLocCd = LOCS.GEO_LOC_CD
+    AND EMPS.CtryCd = LOCS.CTRY_CD
+    AND (locs.ACTV_FLG = 'Y'
+      OR ((locs.ST_D < locs.END_D)
+        AND (locs.END_D IS NOT NULL)
+        AND (locs.ST_D IS NOT NULL)
+        AND (locs.END_D<DATETIME('2999-01-01'))))
+    AND EMPS.GeoLocCd <> 99999
+  INNER JOIN (
+    SELECT
+      APPLYDATE,
+      PERSONNUM,
+      MIN (STARTDTM) STARTDTM,
+      MAX(ENDDTM) ENDDTM,
+      ((DATETIME_DIFF(MAX(ENDDTM),MIN(STARTDTM),SECOND)) / 3600)-0.5 SHIFT_DUR
+    FROM
+     ${ref("Kronos-KronosStageSnapshot")}  
+    WHERE
+      DATE(APPLYDATE) BETWEEN DATE_SUB(DATE_TRUNC(CURRENT_DATE(), MONTH), INTERVAL 6 MONTH)
+      AND DATE_ADD(CURRENT_DATE(), INTERVAL 1 DAY)
+    GROUP BY
+      APPLYDATE,
+      PERSONNUM) SHIFT
+  ON
+    EMPS.EmpAssgD = DATETIME(SHIFT.APPLYDATE)
+    AND SESS.EmployeeNumber = CAST(SHIFT.PERSONNUM AS STRING)
+    AND SESS.CsrStartDateTime BETWEEN DATETIME(DATETIME_SUB(SHIFT.STARTDTM, INTERVAL 2 HOUR))
+    AND DATETIME(DATETIME_ADD(SHIFT.ENDDTM, INTERVAL 4 HOUR))
+    AND DATETIME_ADD(SESS.CsrStartDateTime, INTERVAL SessionDuration SECOND) BETWEEN DATETIME(DATETIME_SUB(SHIFT.STARTDTM, INTERVAL 2 HOUR))
+    AND DATETIME(DATETIME_ADD(SHIFT.ENDDTM, INTERVAL 4 HOUR))
+    AND DATE(SESS.UtcStartDateTime) BETWEEN DATE(DATETIME_SUB(SHIFT.STARTDTM, INTERVAL 1 DAY))
+    AND DATE(DATETIME_ADD(SHIFT.ENDDTM, INTERVAL 1 DAY))
+LEFT JOIN
+ ${ref("System-dimSystem")}  ss
+ON
+  ss.SystemId =
+  CASE
+    WHEN SESS.SystemId=-1 THEN SESS.ParentSystemId
+  ELSE
+  SESS.SystemId
+END
+  AND ss.InactiveInd = FALSE
+WHERE
+  sess.EmployeeNumber <> '99999'
+  AND DATE(SESS.CsrStartDateTime) BETWEEN DATE_SUB(DATE_TRUNC(CURRENT_DATE(), MONTH), INTERVAL 6 MONTH)
+  AND DATE_ADD(CURRENT_DATE(), INTERVAL 1 DAY)
+  AND DATE(SESS.UtcStartDateTime) BETWEEN DATE_SUB(DATE_SUB(DATE_TRUNC(CURRENT_DATE(), MONTH), INTERVAL 6 MONTH),INTERVAL 2 DAY)
+  AND DATE_ADD(CURRENT_DATE(), INTERVAL 3 DAY)
+GROUP BY
+  SHIFT.APPLYDATE,
+  SESS.EmployeeNumber,
+  SHIFT.STARTDTM,
+  SHIFT.ENDDTM,
+  LOCS.TZNAME,
+  LOCS.GEO_LOC_CD,
+  SESS.ParentSystemId,
+  SESS.SystemId

@@ -1,0 +1,1200 @@
+config {
+  type: "table",
+  schema: "Edw",
+  tags: ["Touch-factQueueInterval"]
+  }
+
+WITH DataCte AS (
+	SELECT ParentSystemId,SystemId,IFNULL(QueueId,'') QueueId,
+	IFNULL(MediaType,'') MediaType,IFNULL(Direction,'') Direction,
+	IFNULL(OutboundCampaignId,'') OutboundCampaignId,IFNULL(MessageType,'') MessageType,
+	`Interval`,Metric,Qualifier,`Max`,`Min`,`Count`,`Sum`,`Current`,
+	Ratio,Numerator,Denominator,`Target`,StandardMetricInc,LoadBy,LoadDate,LoadProcess
+	FROM ${ref("PureCloud-QueueCampaignInterval-3208")}
+	)
+SELECT 
+	 IFNULL(d.OutboundCampaignId,'') OutboundCampaignId
+	,IFNULL(d.QueueId,'') QueueId
+    ,d.ParentSystemId
+    ,d.SystemId
+	,d.MediaType
+	,CAST(CAST(SUBSTRING(d.`interval`, 1, (STRPOS(d.`interval`,'/')-1)) AS TIMESTAMP) AS DATETIME) StartDate
+	,CAST(CAST(SUBSTRING(d.`interval`, (STRPOS(d.`interval`,'/')+1), LENGTH(d.`interval`)) AS TIMESTAMP) AS DATETIME) EndDate
+	,DATETIME_DIFF(CAST(SUBSTRING(d.`interval`, (STRPOS(d.`interval`,'/')+1), LENGTH(d.`interval`)) AS TIMESTAMP), CAST(SUBSTRING(d.`interval`, 1, (STRPOS(d.`interval`,'/')-1)) AS TIMESTAMP), MINUTE) `Interval`
+	,IFNULL(d.MessageType,'') MessageType
+	-- outbound
+	,IFNULL(cnto.nTransferred,0) outbound_nTransferred_count
+	,IFNULL(cnto.nError,0) outbound_nError_count
+	,IFNULL(cnto.nOutbound,0) outbound_nOutbound_count
+	,IFNULL(cnto.nOutboundAbandoned,0) outbound_nOutboundAbandoned_count
+	,IFNULL(cnto.nOutboundAttempted,0) outbound_nOutboundAttempted_count
+	,IFNULL(cnto.tAgentResponseTime,0) outbound_tAgentResponseTime_count
+	,IFNULL(cnto.tAnswered,0) outbound_tAnswered_count
+	,IFNULL(cnto.tHeldComplete,0) outbound_tHeldComplete_count
+	,IFNULL(cnto.tHeld,0) outbound_tHeld_count
+	,IFNULL(cnto.tAbandon,0) outbound_tAbandon_count
+	,IFNULL(cnto.nOverSla,0) outbound_nOverSla_count
+	,IFNULL(cnto.tIvr,0) outbound_tIvr_count
+	,IFNULL(cnto.tTalkComplete,0) outbound_tTalkComplete_count
+	,IFNULL(cnto.nOffered,0) outbound_nOffered_count
+	,IFNULL(cnto.nOutboundConnected,0) outbound_nOutboundConnected_count
+	,IFNULL(cnto.tTalk,0) outbound_tTalk_count
+	,IFNULL(cnto.tUserResponseTime,0) outbound_tUserResponseTime_count
+	,IFNULL(cnto.tWait,0) outbound_tWait_count
+	,IFNULL(cnto.tShortAbandon,0) outbound_tShortAbandon_count
+	,IFNULL(cnto.tNotResponding,0) outbound_tNotResponding_count
+	,IFNULL(cnto.tFlowOut,0) outbound_tFlowOut_count
+	,IFNULL(cnto.tDialing,0) outbound_tDialing_count
+	,IFNULL(cnto.tContacting,0) outbound_tContacting_count
+	,IFNULL(cnto.tAlert,0) outbound_tAlert_count
+	,IFNULL(cnto.tAcw,0) outbound_tAcw_count
+	,IFNULL(cnto.tAcd,0) outbound_tAcd_count
+	,IFNULL(cnto.tHandle,0) outbound_tHandle_count
+	,IFNULL(so.tAgentResponseTime,0) outbound_tAgentResponseTime_sum
+	,IFNULL(so.tAnswered,0) outbound_tAnswered_sum
+	,IFNULL(so.tHeldComplete,0) outbound_tHeldComplete_sum
+	,IFNULL(so.tHeld,0) outbound_tHeld_sum
+	,IFNULL(so.tAbandon,0) outbound_tAbandon_sum
+	,IFNULL(so.tIvr,0) outbound_tIvr_sum
+	,IFNULL(so.tTalkComplete,0) outbound_tTalkComplete_sum
+	,IFNULL(so.tTalk,0) outbound_tTalk_sum
+	,IFNULL(so.tUserResponseTime,0) outbound_tUserResponseTime_sum
+	,IFNULL(so.tWait,0) outbound_tWait_sum
+	,IFNULL(so.tShortAbandon,0) outbound_tShortAbandon_sum
+	,IFNULL(so.tNotResponding,0) outbound_tNotResponding_sum
+	,IFNULL(so.tFlowOut,0) outbound_tFlowOut_sum
+	,IFNULL(so.tDialing,0) outbound_tDialing_sum
+	,IFNULL(so.tContacting,0) outbound_tContacting_sum
+	,IFNULL(so.tAlert,0) outbound_tAlert_sum
+	,IFNULL(so.tAcw,0) outbound_tAcw_sum
+	,IFNULL(so.tAcd,0) outbound_tAcd_sum
+	,IFNULL(so.tHandle,0) outbound_tHandle_sum
+	,IFNULL(mxo.tAgentResponseTime,0) outbound_tAgentResponseTime_max
+	,IFNULL(mxo.tAnswered,0) outbound_tAnswered_max
+	,IFNULL(mxo.tHeldComplete,0) outbound_tHeldComplete_max
+	,IFNULL(mxo.tHeld,0) outbound_tHeld_max
+	,IFNULL(mxo.tAbandon,0) outbound_tAbandon_max
+	,IFNULL(mxo.tIvr,0) outbound_tIvr_max
+	,IFNULL(mxo.tTalkComplete,0) outbound_tTalkComplete_max
+	,IFNULL(mxo.tTalk,0) outbound_tTalk_max
+	,IFNULL(mxo.tUserResponseTime,0) outbound_tUserResponseTime_max
+	,IFNULL(mxo.tWait,0) outbound_tWait_max
+	,IFNULL(mxo.tShortAbandon,0) outbound_tShortAbandon_max
+	,IFNULL(mxo.tNotResponding,0) outbound_tNotResponding_max
+	,IFNULL(mxo.tFlowOut,0) outbound_tFlowOut_max
+	,IFNULL(mxo.tDialing,0) outbound_tDialing_max
+	,IFNULL(mxo.tContacting,0) outbound_tContacting_max
+	,IFNULL(mxo.tAlert,0) outbound_tAlert_max
+	,IFNULL(mxo.tAcw,0) outbound_tAcw_max
+	,IFNULL(mxo.tAcd,0) outbound_tAcd_max
+	,IFNULL(mxo.tHandle,0) outbound_tHandle_max
+	,IFNULL(mno.tAgentResponseTime,0) outbound_tAgentResponseTime_min
+	,IFNULL(mno.tAnswered,0) outbound_tAnswered_min
+	,IFNULL(mno.tHeldComplete,0) outbound_tHeldComplete_min
+	,IFNULL(mno.tHeld,0) outbound_tHeld_min
+	,IFNULL(mno.tAbandon,0) outbound_tAbandon_min
+	,IFNULL(mno.tIvr,0) outbound_tIvr_min
+	,IFNULL(mno.tTalkComplete,0) outbound_tTalkComplete_min
+	,IFNULL(mno.tTalk,0) outbound_tTalk_min
+	,IFNULL(mno.tUserResponseTime,0) outbound_tUserResponseTime_min
+	,IFNULL(mno.tWait,0) outbound_tWait_min
+	,IFNULL(mno.tShortAbandon,0) outbound_tShortAbandon_min
+	,IFNULL(mno.tNotResponding,0) outbound_tNotResponding_min
+	,IFNULL(mno.tFlowOut,0) outbound_tFlowOut_min
+	,IFNULL(mno.tDialing,0) outbound_tDialing_min
+	,IFNULL(mno.tContacting,0) outbound_tContacting_min
+	,IFNULL(mno.tAlert,0) outbound_tAlert_min
+	,IFNULL(mno.tAcw,0) outbound_tAcw_min
+	,IFNULL(mno.tAcd,0) outbound_tAcd_min
+	,IFNULL(mno.tHandle,0) outbound_tHandle_min
+	,IFNULL(ro.oServiceLevel,0) outbound_oServiceLevel_ratio
+	,IFNULL(numo.oServiceLevel,0) outbound_oServiceLevel_numerator
+	,IFNULL(deno.oServiceLevel,0) outbound_oServiceLevel_denominator
+	-- inbound
+	,IFNULL(cnti.nTransferred,0) inbound_nTransferred_count
+	,IFNULL(cnti.nError,0) inbound_nError_count
+	,IFNULL(cnti.nOutbound,0) inbound_nOutbound_count
+	,IFNULL(cnti.nOutboundAbandoned,0) inbound_nOutboundAbandoned_count
+	,IFNULL(cnti.nOutboundAttempted,0) inbound_nOutboundAttempted_count
+	,IFNULL(cnti.tAgentResponseTime,0) inbound_tAgentResponseTime_count
+	,IFNULL(cnti.tAnswered,0) inbound_tAnswered_count
+	,IFNULL(cnti.tHeldComplete,0) inbound_tHeldComplete_count
+	,IFNULL(cnti.tHeld,0) inbound_tHeld_count
+	,IFNULL(cnti.tAbandon,0) inbound_tAbandon_count
+	,IFNULL(cnti.nOverSla,0) inbound_nOverSla_count
+	,IFNULL(cnti.tIvr,0) inbound_tIvr_count
+	,IFNULL(cnti.tTalkComplete,0) inbound_tTalkComplete_count
+	,IFNULL(cnti.nOffered,0) inbound_nOffered_count
+	,IFNULL(cnti.nOutboundConnected,0) inbound_nOutboundConnected_count
+	,IFNULL(cnti.tTalk,0) inbound_tTalk_count
+	,IFNULL(cnti.tUserResponseTime,0) inbound_tUserResponseTime_count
+	,IFNULL(cnti.tWait,0) inbound_tWait_count
+	,IFNULL(cnti.tShortAbandon,0) inbound_tShortAbandon_count
+	,IFNULL(cnti.tNotResponding,0) inbound_tNotResponding_count
+	,IFNULL(cnti.tFlowOut,0) inbound_tFlowOut_count
+	,IFNULL(cnti.tDialing,0) inbound_tDialing_count
+	,IFNULL(cnti.tContacting,0) inbound_tContacting_count
+	,IFNULL(cnti.tAlert,0) inbound_tAlert_count
+	,IFNULL(cnti.tAcw,0) inbound_tAcw_count
+	,IFNULL(cnti.tAcd,0) inbound_tAcd_count
+	,IFNULL(cnti.tHandle,0) inbound_tHandle_count
+	,IFNULL(si.tAgentResponseTime,0) inbound_tAgentResponseTime_sum
+	,IFNULL(si.tAnswered,0) inbound_tAnswered_sum
+	,IFNULL(si.tHeldComplete,0) inbound_tHeldComplete_sum
+	,IFNULL(si.tHeld,0) inbound_tHeld_sum
+	,IFNULL(si.tAbandon,0) inbound_tAbandon_sum
+	,IFNULL(si.tIvr,0) inbound_tIvr_sum
+	,IFNULL(si.tTalkComplete,0) inbound_tTalkComplete_sum
+	,IFNULL(si.tTalk,0) inbound_tTalk_sum
+	,IFNULL(si.tUserResponseTime,0) inbound_tUserResponseTime_sum
+	,IFNULL(si.tWait,0) inbound_tWait_sum
+	,IFNULL(si.tShortAbandon,0) inbound_tShortAbandon_sum
+	,IFNULL(si.tNotResponding,0) inbound_tNotResponding_sum
+	,IFNULL(si.tFlowOut,0) inbound_tFlowOut_sum
+	,IFNULL(si.tDialing,0) inbound_tDialing_sum
+	,IFNULL(si.tContacting,0) inbound_tContacting_sum
+	,IFNULL(si.tAlert,0) inbound_tAlert_sum
+	,IFNULL(si.tAcw,0) inbound_tAcw_sum
+	,IFNULL(si.tAcd,0) inbound_tAcd_sum
+	,IFNULL(si.tHandle,0) inbound_tHandle_sum
+	,IFNULL(mxi.tAgentResponseTime,0) inbound_tAgentResponseTime_max
+	,IFNULL(mxi.tAnswered,0) inbound_tAnswered_max
+	,IFNULL(mxi.tHeldComplete,0) inbound_tHeldComplete_max
+	,IFNULL(mxi.tHeld,0) inbound_tHeld_max
+	,IFNULL(mxi.tAbandon,0) inbound_tAbandon_max
+	,IFNULL(mxi.tIvr,0) inbound_tIvr_max
+	,IFNULL(mxi.tTalkComplete,0) inbound_tTalkComplete_max
+	,IFNULL(mxi.tTalk,0) inbound_tTalk_max
+	,IFNULL(mxi.tUserResponseTime,0) inbound_tUserResponseTime_max
+	,IFNULL(mxi.tWait,0) inbound_tWait_max
+	,IFNULL(mxi.tShortAbandon,0) inbound_tShortAbandon_max
+	,IFNULL(mxi.tNotResponding,0) inbound_tNotResponding_max
+	,IFNULL(mxi.tFlowOut,0) inbound_tFlowOut_max
+	,IFNULL(mxi.tDialing,0) inbound_tDialing_max
+	,IFNULL(mxi.tContacting,0) inbound_tContacting_max
+	,IFNULL(mxi.tAlert,0) inbound_tAlert_max
+	,IFNULL(mxi.tAcw,0) inbound_tAcw_max
+	,IFNULL(mxi.tAcd,0) inbound_tAcd_max
+	,IFNULL(mxi.tHandle,0) inbound_tHandle_max
+	,IFNULL(mni.tAgentResponseTime,0) inbound_tAgentResponseTime_min
+	,IFNULL(mni.tAnswered,0) inbound_tAnswered_min
+	,IFNULL(mni.tHeldComplete,0) inbound_tHeldComplete_min
+	,IFNULL(mni.tHeld,0) inbound_tHeld_min
+	,IFNULL(mni.tAbandon,0) inbound_tAbandon_min
+	,IFNULL(mni.tIvr,0) inbound_tIvr_min
+	,IFNULL(mni.tTalkComplete,0) inbound_tTalkComplete_min
+	,IFNULL(mni.tTalk,0) inbound_tTalk_min
+	,IFNULL(mni.tUserResponseTime,0) inbound_tUserResponseTime_min
+	,IFNULL(mni.tWait,0) inbound_tWait_min
+	,IFNULL(mni.tShortAbandon,0) inbound_tShortAbandon_min
+	,IFNULL(mni.tNotResponding,0) inbound_tNotResponding_min
+	,IFNULL(mni.tFlowOut,0) inbound_tFlowOut_min
+	,IFNULL(mni.tDialing,0) inbound_tDialing_min
+	,IFNULL(mni.tContacting,0) inbound_tContacting_min
+	,IFNULL(mni.tAlert,0) inbound_tAlert_min
+	,IFNULL(mni.tAcw,0) inbound_tAcw_min
+	,IFNULL(mni.tAcd,0) inbound_tAcd_min
+	,IFNULL(mni.tHandle,0) inbound_tHandle_min
+	,IFNULL(ri.oServiceLevel,0) inbound_oServiceLevel_ratio
+	,IFNULL(numi.oServiceLevel,0) inbound_oServiceLevel_numerator
+	,IFNULL(deni.oServiceLevel,0) inbound_oServiceLevel_denominator
+	-- Combined
+	,IFNULL(cnt.nTransferred,0) combined_nTransferred_count
+	,IFNULL(cnt.nError,0) combined_nError_count
+	,IFNULL(cnt.nOutboundAbandoned,0) combined_nOutboundAbandoned_count
+	,IFNULL(cnt.nOutbound,0) combined_nOutbound_count
+	,IFNULL(cnt.nOutboundAttempted,0) combined_nOutboundAttempted_count
+	,IFNULL(cnt.tAgentResponseTime,0) combined_tAgentResponseTime_count
+	,IFNULL(cnt.tAnswered,0) combined_tAnswered_count
+	,IFNULL(cnt.tHeldComplete,0) combined_tHeldComplete_count
+	,IFNULL(cnt.tHeld,0) combined_tHeld_count
+	,IFNULL(cnt.tAbandon,0) combined_tAbandon_count
+	,IFNULL(cnt.nOverSla,0) combined_nOverSla_count
+	,IFNULL(cnt.tIvr,0) combined_tIvr_count
+	,IFNULL(cnt.tTalkComplete,0) combined_tTalkComplete_count
+	,IFNULL(cnt.nOffered,0) combined_nOffered_count
+	,IFNULL(cnt.nOutboundConnected,0) combined_nOutboundConnected_count
+	,IFNULL(cnt.tTalk,0) combined_tTalk_count
+	,IFNULL(cnt.tUserResponseTime,0) combined_tUserResponseTime_count
+	,IFNULL(cnt.tWait,0) combined_tWait_count
+	,IFNULL(cnt.tShortAbandon,0) combined_tShortAbandon_count
+	,IFNULL(cnt.tNotResponding,0) combined_tNotResponding_count
+	,IFNULL(cnt.tFlowOut,0) combined_tFlowOut_count
+	,IFNULL(cnt.tDialing,0) combined_tDialing_count
+	,IFNULL(cnt.tContacting,0) combined_tContacting_count
+	,IFNULL(cnt.tAlert,0) combined_tAlert_count
+	,IFNULL(cnt.tAcw,0) combined_tAcw_count
+	,IFNULL(cnt.tAcd,0) combined_tAcd_count
+	,IFNULL(cnt.tHandle,0) combined_tHandle_count
+	,IFNULL(s.tAgentResponseTime,0) combined_tAgentResponseTime_sum
+	,IFNULL(s.tAnswered,0) combined_tAnswered_sum
+	,IFNULL(s.tHeldComplete,0) combined_tHeldComplete_sum
+	,IFNULL(s.tHeld,0) combined_tHeld_sum
+	,IFNULL(s.tAbandon,0) combined_tAbandon_sum
+	,IFNULL(s.tIvr,0) combined_tIvr_sum
+	,IFNULL(s.tTalkComplete,0) combined_tTalkComplete_sum
+	,IFNULL(s.tTalk,0) combined_tTalk_sum
+	,IFNULL(s.tUserResponseTime,0) combined_tUserResponseTime_sum
+	,IFNULL(s.tWait,0) combined_tWait_sum
+	,IFNULL(s.tShortAbandon,0) combined_tShortAbandon_sum
+	,IFNULL(s.tNotResponding,0) combined_tNotResponding_sum
+	,IFNULL(s.tFlowOut,0) combined_tFlowOut_sum
+	,IFNULL(s.tDialing,0) combined_tDialing_sum
+	,IFNULL(s.tContacting,0) combined_tContacting_sum
+	,IFNULL(s.tAlert,0) combined_tAlert_sum
+	,IFNULL(s.tAcw,0) combined_tAcw_sum
+	,IFNULL(s.tAcd,0) combined_tAcd_sum
+	,IFNULL(s.tHandle,0) combined_tHandle_sum
+	,IFNULL(mx.tAgentResponseTime,0) combined_tAgentResponseTime_max
+	,IFNULL(mx.tAnswered,0) combined_tAnswered_max
+	,IFNULL(mx.tHeldComplete,0) combined_tHeldComplete_max
+	,IFNULL(mx.tHeld,0) combined_tHeld_max
+	,IFNULL(mx.tAbandon,0) combined_tAbandon_max
+	,IFNULL(mx.tIvr,0) combined_tIvr_max
+	,IFNULL(mx.tTalkComplete,0) combined_tTalkComplete_max
+	,IFNULL(mx.tTalk,0) combined_tTalk_max
+	,IFNULL(mx.tUserResponseTime,0) combined_tUserResponseTime_max
+	,IFNULL(mx.tWait,0) combined_tWait_max
+	,IFNULL(mx.tShortAbandon,0) combined_tShortAbandon_max
+	,IFNULL(mx.tNotResponding,0) combined_tNotResponding_max
+	,IFNULL(mx.tFlowOut,0) combined_tFlowOut_max
+	,IFNULL(mx.tDialing,0) combined_tDialing_max
+	,IFNULL(mx.tContacting,0) combined_tContacting_max
+	,IFNULL(mx.tAlert,0) combined_tAlert_max
+	,IFNULL(mx.tAcw,0) combined_tAcw_max
+	,IFNULL(mx.tAcd,0) combined_tAcd_max
+	,IFNULL(mx.tHandle,0) combined_tHandle_max
+	,IFNULL(mn.tAgentResponseTime,0) combined_tAgentResponseTime_min
+	,IFNULL(mn.tAnswered,0) combined_tAnswered_min
+	,IFNULL(mn.tHeldComplete,0) combined_tHeldComplete_min
+	,IFNULL(mn.tHeld,0) combined_tHeld_min
+	,IFNULL(mn.tAbandon,0) combined_tAbandon_min
+	,IFNULL(mn.tIvr,0) combined_tIvr_min
+	,IFNULL(mn.tTalkComplete,0) combined_tTalkComplete_min
+	,IFNULL(mn.tTalk,0) combined_tTalk_min
+	,IFNULL(mn.tUserResponseTime,0) combined_tUserResponseTime_min
+	,IFNULL(mn.tWait,0) combined_tWait_min
+	,IFNULL(mn.tShortAbandon,0) combined_tShortAbandon_min
+	,IFNULL(mn.tNotResponding,0) combined_tNotResponding_min
+	,IFNULL(mn.tFlowOut,0) combined_tFlowOut_min
+	,IFNULL(mn.tDialing,0) combined_tDialing_min
+	,IFNULL(mn.tContacting,0) combined_tContacting_min
+	,IFNULL(mn.tAlert,0) combined_tAlert_min
+	,IFNULL(mn.tAcw,0) combined_tAcw_min
+	,IFNULL(mn.tAcd,0) combined_tAcd_min
+	,IFNULL(mn.tHandle,0) combined_tHandle_min
+	,IFNULL(r.oServiceLevel,0) combined_oServiceLevel_ratio
+	,IFNULL(num.oServiceLevel,0) combined_oServiceLevel_numerator
+	,IFNULL(den.oServiceLevel,0) combined_oServiceLevel_denominator
+	,'edw_etl' LoadBy
+	,CURRENT_TIMESTAMP() LoadDate
+	,'' LoadProcess
+	,'edw_etl' CreateBy
+	,CURRENT_TIMESTAMP() CreateDate
+	,'' CreateProcess
+	,'edw_etl' UpdateBy
+	,CURRENT_TIMESTAMP() UpdateDate
+	,'' UpdateProcess
+	,CAST(0 AS BOOLEAN) InactiveInd
+	,TIMESTAMP(NULL) InactiveDate
+	,'' InactiveReason
+FROM (
+	SELECT DISTINCT
+		 OutboundCampaignId, QueueId, MediaType, `Interval`, MessageType, ParentSystemId, SystemId
+	FROM
+		DataCte
+	) d
+-- outbound
+LEFT OUTER JOIN (
+	SELECT  
+		OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,nTransferred
+		,nError
+		,nOutbound
+		,nOutboundAbandoned
+		,nOutboundAttempted
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,nOverSla
+		,tIvr
+		,tTalkComplete
+		,nOffered
+		,nOutboundConnected
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, Metric, Count
+		FROM
+			DataCte
+		WHERE
+			Direction = 'outbound' 
+			OR MediaType = 'callback'
+		) a
+	PIVOT (
+		SUM(count)
+		FOR metric IN
+			('nTransferred','nError','nOutbound','nOutboundAbandoned','nOutboundAttempted','tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','nOverSla','tIvr','tTalkComplete','nOffered','nOutboundConnected','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) cnto
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(cnto.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(cnto.QueueId,'')
+	AND d.MediaType = cnto.MediaType
+	AND d.`Interval` = cnto.`Interval`
+    AND d.ParentSystemId = cnto.ParentSystemId
+    AND d.SystemId = cnto.SystemId
+	AND IFNULL(d.MessageType,'') = cnto.MessageType
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,tIvr
+		,tTalkComplete
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId, OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, sum
+		FROM
+			DataCte
+		WHERE
+			Direction = 'outbound' 
+			OR MediaType = 'callback'
+		) a
+	PIVOT (
+		SUM(sum)
+		FOR metric IN
+			('tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','tIvr','tTalkComplete','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) so
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(so.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(so.QueueId,'')
+	AND d.MediaType = so.MediaType
+	AND d.`Interval` = so.`Interval`
+    AND d.ParentSystemId = so.ParentSystemId
+    AND d.SystemId = so.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(so.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,tIvr
+		,tTalkComplete
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId, OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, max
+		FROM
+			DataCte
+		WHERE
+			Direction = 'outbound' 
+			OR MediaType = 'callback'
+		) a
+	PIVOT (
+		MAX(max)
+		FOR metric IN
+			('tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','tIvr','tTalkComplete','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) mxo
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(mxo.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(mxo.QueueId,'')
+	AND d.MediaType = mxo.MediaType
+	AND d.`Interval` = mxo.`Interval`
+    AND d.ParentSystemId = mxo.ParentSystemId
+    AND d.SystemId = mxo.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(mxo.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,tIvr
+		,tTalkComplete
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, `min`
+		FROM
+			DataCte
+		WHERE
+			Direction = 'outbound' 
+			OR MediaType = 'callback'
+		) a
+	PIVOT (
+		MIN(`min`)
+		FOR metric IN
+			('tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','tIvr','tTalkComplete','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) mno
+	ON IFNULL(d.OutboundCampaignId,'') = IFNULL(mno.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(mno.QueueId,'')
+	AND d.MediaType = mno.MediaType
+	AND d.`Interval` = mno.`Interval`
+    AND d.ParentSystemId = mno.ParentSystemId
+    AND d.SystemId = mno.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(mno.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,oServiceLevel
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`, MessageType,metric, ratio
+		FROM
+			DataCte
+		WHERE
+			Direction = 'outbound' 
+			OR MediaType = 'callback'
+		) a
+	PIVOT (
+		MAX(ratio)
+		FOR metric IN
+			('oServiceLevel')
+		) p
+	) ro
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(ro.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(ro.QueueId,'')
+	AND d.MediaType = ro.MediaType
+	AND d.`Interval` = ro.`Interval`
+    AND d.ParentSystemId = ro.ParentSystemId
+    AND d.SystemId = ro.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(ro.MessageType,'')
+    LEFT OUTER JOIN (
+	SELECT 
+		OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+    ,MessageType
+		,oServiceLevel
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId, OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, numerator
+		FROM
+			DataCte
+		WHERE
+			Direction = 'outbound' 
+			OR MediaType = 'callback'
+		) a
+	PIVOT (
+		SUM(numerator)
+		FOR metric IN
+			('oServiceLevel')
+		) p
+	) numo
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(numo.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(numo.QueueId,'')
+	AND d.MediaType = numo.MediaType
+	AND d.`Interval` = numo.`Interval`
+    AND d.ParentSystemId = numo.ParentSystemId
+    AND d.SystemId = numo.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(numo.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,oServiceLevel
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, denominator
+		FROM
+			DataCte
+		WHERE
+			Direction = 'outbound' 
+			OR MediaType = 'callback'
+		) a
+	PIVOT (
+		SUM(denominator)
+		FOR metric IN
+			('oServiceLevel')
+		) p
+	) deno
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(deno.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(deno.QueueId,'')
+	AND d.MediaType = deno.MediaType
+	AND d.`Interval` = deno.`Interval`
+    AND d.ParentSystemId = deno.ParentSystemId
+    AND d.SystemId = deno.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(deno.MessageType,'')
+-- inbound
+LEFT OUTER JOIN (
+	SELECT  
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,nTransferred
+		,nError
+		,nOutbound
+		,nOutboundAbandoned
+		,nOutboundAttempted
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,nOverSla
+		,tIvr
+		,tTalkComplete
+		,nOffered
+		,nOutboundConnected
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, Metric, `Count`
+		FROM
+			DataCte
+		WHERE
+			Direction = 'inbound'
+            OR MediaType = 'chat' 
+		) a
+	PIVOT (
+		SUM(`count`)
+		FOR metric IN
+			('nTransferred','nError','nOutbound','nOutboundAbandoned','nOutboundAttempted','tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','nOverSla','tIvr','tTalkComplete','nOffered','nOutboundConnected','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) cnti
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(cnti.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(cnti.QueueId,'')
+	AND d.MediaType = cnti.MediaType
+	AND d.`Interval` = cnti.`Interval`
+    AND d.ParentSystemId = cnti.ParentSystemId
+    AND d.SystemId = cnti.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(cnti.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,tIvr
+		,tTalkComplete
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, `sum`
+		FROM
+			DataCte
+		WHERE
+			Direction = 'inbound'
+            OR MediaType = 'chat'
+		) a
+	PIVOT (
+		SUM(`sum`)
+		FOR metric IN
+			('tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','tIvr','tTalkComplete','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) si
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(si.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(si.QueueId,'')
+	AND d.MediaType = si.MediaType
+	AND d.`Interval` = si.`Interval`
+    AND d.ParentSystemId = si.ParentSystemId
+    AND d.SystemId = si.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(si.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,tIvr
+		,tTalkComplete
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId, OutboundCampaignId, QueueId, MediaType, `Interval`, MessageType,metric, `max`
+		FROM
+			DataCte
+		WHERE
+			Direction = 'inbound'
+            OR MediaType = 'chat'
+		) a
+	PIVOT (
+		MAX(`max`)
+		FOR metric IN
+			('tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','tIvr','tTalkComplete','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) mxi
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(mxi.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(mxi.QueueId,'')
+	AND d.MediaType = mxi.MediaType
+	AND d.`Interval` = mxi.`Interval`
+    AND d.ParentSystemId = mxi.ParentSystemId
+    AND d.SystemId = mxi.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(mxi.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,tIvr
+		,tTalkComplete
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, `min`
+		FROM
+			DataCte
+		WHERE
+			Direction = 'inbound'
+            OR MediaType = 'chat'
+		) a
+	PIVOT (
+		MIN(`min`)
+		FOR metric IN
+			('tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','tIvr','tTalkComplete','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) mni
+	ON IFNULL(d.OutboundCampaignId,'') = IFNULL(mni.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(mni.QueueId,'')
+	AND d.MediaType = mni.MediaType
+	AND d.`Interval` = mni.`Interval`
+    AND d.ParentSystemId = mni.ParentSystemId
+    AND d.SystemId = mni.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(mni.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,oServiceLevel
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId, OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, ratio
+		FROM
+			DataCte
+		WHERE
+			Direction = 'inbound'
+            OR MediaType = 'chat'
+		) a
+	PIVOT (
+		MAX(ratio)
+		FOR metric IN
+			('oServiceLevel')
+		) p
+	) ri
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(ri.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(ri.QueueId,'')
+	AND d.MediaType = ri.MediaType
+	AND d.`Interval` = ri.`Interval`
+    AND d.ParentSystemId = ri.ParentSystemId
+    AND d.SystemId = ri.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(ri.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,oServiceLevel
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, numerator
+		FROM
+			DataCte
+		WHERE
+			Direction = 'inbound'
+            OR MediaType = 'chat'
+		) a
+	PIVOT (
+		SUM(numerator)
+		FOR metric IN
+			('oServiceLevel')
+		) p
+	) numi
+	ON IFNULL(d.OutboundCampaignId,'') = IFNULL(numi.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(numi.QueueId,'')
+	AND d.MediaType = numi.MediaType
+	AND d.`Interval` = numi.`Interval`
+    AND d.ParentSystemId = numi.ParentSystemId
+    AND d.SystemId = numi.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(numi.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,oServiceLevel
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId, OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, denominator
+		FROM
+			DataCte
+		WHERE
+			Direction = 'inbound'
+            OR MediaType = 'chat'
+		) a
+	PIVOT (
+		SUM(denominator)
+		FOR metric IN
+			('oServiceLevel')
+		) p
+	) deni
+	ON IFNULL(d.OutboundCampaignId,'') = IFNULL(deni.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(deni.QueueId,'')
+	AND d.MediaType = deni.MediaType
+	AND d.`Interval` = deni.`Interval`
+    AND d.ParentSystemId = deni.ParentSystemId
+    AND d.SystemId = deni.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(deni.MessageType,'')
+-- combined
+LEFT OUTER JOIN (
+	SELECT  
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,nTransferred
+		,nError
+		,nOutbound
+		,nOutboundAbandoned
+		,nOutboundAttempted
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,nOverSla
+		,tIvr
+		,tTalkComplete
+		,nOffered
+		,nOutboundConnected
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId, OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, Metric, `Count`
+		FROM
+			DataCte
+		) a
+	PIVOT (
+		SUM(`Count`)
+		FOR metric IN
+			('nTransferred','nError','nOutbound','nOutboundAbandoned','nOutboundAttempted','tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','nOverSla','tIvr','tTalkComplete','nOffered','nOutboundConnected','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) cnt
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(cnt.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(cnt.QueueId,'')
+	AND d.MediaType = cnt.MediaType
+	AND d.`Interval` = cnt.`Interval`
+    AND d.ParentSystemId = cnt.ParentSystemId
+    AND d.SystemId = cnt.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(cnt.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,tIvr
+		,tTalkComplete
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, `sum`
+		FROM
+			DataCte
+		) a
+	PIVOT (
+		SUM(`sum`)
+		FOR metric IN
+			('tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','tIvr','tTalkComplete','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) s
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(s.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(s.QueueId,'')
+	AND d.MediaType = s.MediaType
+	AND d.`Interval` = s.`Interval`
+    AND d.ParentSystemId = s.ParentSystemId
+    AND d.SystemId = s.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(s.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,tIvr
+		,tTalkComplete
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, `max`
+		FROM
+			DataCte
+		) a
+	PIVOT (
+		MAX(`max`)
+		FOR metric IN
+			('tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','tIvr','tTalkComplete','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) mx
+	ON IFNULL(d.OutboundCampaignId,'') = IFNULL(mx.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(mx.QueueId,'')
+	AND d.MediaType = mx.MediaType
+	AND d.`Interval` = mx.`Interval`
+    AND d.ParentSystemId = mx.ParentSystemId
+    AND d.SystemId = mx.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(mx.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,tAgentResponseTime
+		,tAnswered
+		,tHeldComplete
+		,tHeld
+		,tAbandon
+		,tIvr
+		,tTalkComplete
+		,tTalk
+		,tUserResponseTime
+		,tWait
+		,tShortAbandon
+		,tNotResponding
+		,tFlowOut
+		,tDialing
+		,tContacting
+		,tAlert
+		,tAcw
+		,tAcd
+		,tHandle
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId, OutboundCampaignId, QueueId, MediaType, `Interval`, MessageType,metric, `min`
+		FROM
+			DataCte
+		) a
+	PIVOT (
+		MIN(`min`)
+		FOR metric IN
+			('tAgentResponseTime','tAnswered','tHeldComplete','tHeld','tAbandon','tIvr','tTalkComplete','tTalk','tUserResponseTime','tWait','tShortAbandon','tNotResponding','tFlowOut','tDialing','tContacting','tAlert','tAcw','tAcd','tHandle')
+		) p
+	) mn
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(mn.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(mn.QueueId,'')
+	AND d.MediaType = mn.MediaType
+	AND d.`Interval` = mn.`Interval`
+    AND d.ParentSystemId = mn.ParentSystemId
+    AND d.SystemId = mn.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(mn.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,oServiceLevel
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId, OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, ratio
+		FROM
+			DataCte
+		) a
+	PIVOT (
+		MAX(ratio)
+		FOR metric IN
+			('oServiceLevel')
+		) p
+	) r
+	ON  IFNULL(d.OutboundCampaignId,'') = IFNULL(r.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(r.QueueId,'')
+	AND d.MediaType = r.MediaType
+	AND d.`Interval` = r.`Interval`
+    AND d.ParentSystemId = r.ParentSystemId
+    AND d.SystemId = r.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(r.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,oServiceLevel
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`, MessageType,metric, numerator
+		FROM
+			DataCte
+		) a
+	PIVOT (
+		SUM(numerator)
+		FOR metric IN
+			('oServiceLevel')
+		) p
+	) num
+	ON IFNULL(d.OutboundCampaignId,'') = IFNULL(num.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(num.QueueId,'')
+	AND d.MediaType = num.MediaType
+	AND d.`Interval` = num.`Interval`
+    AND d.ParentSystemId = num.ParentSystemId
+    AND d.SystemId = num.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(num.MessageType,'')
+LEFT OUTER JOIN (
+	SELECT 
+		 OutboundCampaignId
+		,QueueId
+		,MediaType
+		,`Interval`
+		,MessageType
+		,oServiceLevel
+        ,ParentSystemId
+        ,SystemId
+    FROM (
+		SELECT
+			ParentSystemId, SystemId,  OutboundCampaignId, QueueId, MediaType, `Interval`,MessageType, metric, denominator
+		FROM
+			DataCte
+		) a
+	PIVOT (
+		SUM(denominator)
+		FOR metric IN
+			('oServiceLevel')
+		) p
+	) den
+	ON IFNULL(d.OutboundCampaignId,'') = IFNULL(den.OutboundCampaignId,'')
+	AND IFNULL(d.QueueId,'') = IFNULL(den.QueueId,'')
+	AND d.MediaType = den.MediaType
+	AND d.`Interval` = den.`Interval`
+    AND d.ParentSystemId = den.ParentSystemId
+    AND d.SystemId = den.SystemId
+	AND IFNULL(d.MessageType,'') = IFNULL(den.MessageType,'')

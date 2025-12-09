@@ -1,0 +1,65 @@
+config {
+  type: "table",
+  schema: "Edw",
+  tags: ["IOR"]
+  }
+  
+SELECT 
+		app.ParentSystemId,
+		sys.ParentSystemCode,
+		sys.ParentSystemName,
+		app.SystemId,
+		sys.SystemCode ,
+		sys.SystemName ,		
+		sys.SystemTypeID,
+		sys.SystemTypeCode,
+		sys.SystemTypeName,	
+    u.Email AS SystemAgentLogin,
+		app.UserId AS SystemAgentExtension ,		
+    DATETIME(app.StartTime) UtcStartDateTime, 
+    DATETIME(TIMESTAMP(app.StartTime), sys.TimeZoneOSFName) SystemStartDateTime,
+    sys.TimeZoneOSFName SystemTimeZoneOSFName,
+	  DATETIME(TIMESTAMP(app.StartTime), IFNULL(NULLIF(Pa.GeoLocationTimeZone,'UNDEFINED'), 'US/Mountain')) CsrStartDateTime,		
+    IFNULL(NULLIF(Pa.GeoLocationTimeZone,'UNDEFINED'), 'US/Mountain') CsrTimeZoneOSFName , 
+		app.Duration as SessionDuration,		
+		COALESCE(Lg.PersonGuId, '99999') AS PersonGuId,
+		COALESCE(Pa.EmployeeNumber, '99999') AS EmployeeNumber,
+    SESSION_USER() LoadBy,
+    CURRENT_TIMESTAMP() LoadDate,
+    'sp_PureCloudTouchFactAgentSessionLogLoad' LoadProcess,
+    SESSION_USER() CreateBy,
+    CURRENT_TIMESTAMP() CreateDate,
+    'sp_PureCloudTouchFactAgentSessionLogLoad' CreateProcess,
+    SESSION_USER() UpdateBy,
+    CURRENT_TIMESTAMP() UpdateDate,
+    'sp_PureCloudTouchFactAgentSessionLogLoad' UpdateProcess,
+    false InactiveInd,
+    cast(null as timestamp) InactiveDate,
+    '' InactiveReason	
+
+	FROM   ${ref("PureCloud-AgentPrimaryPresence")}  app
+	INNER JOIN   ${ref("PureCloud-User")}  u
+	ON  u.UserId = app.UserId
+	AND app.ParentSystemId = u.ParentSystemId
+	AND app.SystemId = u.SystemId
+	AND u.InactiveInd = false
+	INNER JOIN   ${ref("System-dimSystem")}  sys
+	 ON Sys.SystemId = app.SystemId 
+	 AND sys.InactiveInd=FALSE
+	LEFT JOIN
+	     ${ref("Employee-PersonLogonId")} Lg
+	ON	  LOWER(u.Email) = LOWER(Lg.LogonId)
+	  AND app.ParentSystemId = Lg.SystemId
+	  AND app.SystemId = Lg.SubSystemId
+	  AND DATETIME(DATETIME_TRUNC(app.StartTime,DAY)) BETWEEN Lg.EffectiveStartDate
+	  AND Lg.EffectiveEndDate
+	  AND Lg.InactiveInd = FALSE
+	LEFT JOIN   ${ref("Employee-PersonAssignment")}  Pa
+	ON  Lg.PersonGuId = Pa.PersonGuId
+	  AND DATETIME(DATETIME_TRUNC(app.StartTime,DAY)) BETWEEN Pa.EffectiveStartDate	  AND Pa.EffectiveEndDate
+		AND Pa.InactiveInd = FALSE
+	
+	WHERE 
+		   app.SystemPresence NOT IN ('AWAY', 'OFFLINE')
+			 AND app.InactiveInd = false
+		   AND sys.SystemTypeCode = 'CBS'

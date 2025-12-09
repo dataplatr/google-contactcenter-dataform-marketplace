@@ -1,0 +1,101 @@
+config {
+    type: "table",
+    schema: "Edw",
+    dependencies: ["Touch-factAgentActivity"],
+    tags: ["Touch-factAgentInterval"]
+}
+
+WITH tfGetInterval AS(
+SELECT AS STRUCT
+            DATETIME_ADD(
+      DATETIME_TRUNC(MIN(DATETIME(UtcStartDateTime)), HOUR),
+      INTERVAL DIV(EXTRACT(MINUTE FROM MIN(DATETIME(UtcStartDateTime))), 15) * 15 MINUTE
+    ) AS FirstIntervalStart
+           ,DATETIME_ADD(
+      DATETIME_TRUNC(MAX(DATETIME(UtcEndDateTime)), HOUR),
+      INTERVAL DIV(EXTRACT(MINUTE FROM MIN(DATETIME(UtcEndDateTime))), 15) * 15 MINUTE
+    ) AS LastIntervalStart
+        FROM ${ref("Touch-factAgentActivity")}),
+cteInterval AS(
+            SELECT DATETIME(ts) AS IntervalStart
+               ,DATETIME(ts) + INTERVAL 15 MINUTE AS IntervalEnd
+            FROM UNNEST(GENERATE_TIMESTAMP_ARRAY(
+                TIMESTAMP((SELECT FirstIntervalStart FROM tfGetInterval)),
+                TIMESTAMP((SELECT LastIntervalStart FROM tfGetInterval)),
+                INTERVAL 15 MINUTE)
+            ) ts
+        )
+        , cteFactAgentActivity AS (
+            SELECT a.*
+            FROM ${ref("Touch-factAgentActivity")} AS a
+            WHERE 
+            DATETIME(a.UtcStartDateTime) < (SELECT LastIntervalStart FROM tfGetInterval) --May need to update to <= if we get sub-microsecond durations
+                AND DATETIME(a.UtcEndDateTime) > (SELECT FirstIntervalStart FROM tfGetInterval) --May need to update to >= if we get sub-microsecond durations 
+                AND 
+                 NOT a.InactiveInd
+        )
+        , cteFactAgentActivityInterval AS (
+            SELECT *,
+				   CASE WHEN IFNULL(Duration,0) = 0 THEN 0
+					    ELSE DATETIME_DIFF(IntervalActivityEnd, IntervalActivityStart, SECOND) END AS IntervalActivityDuration
+            FROM (
+                SELECT s.*
+                   ,i.IntervalStart
+                   ,i.IntervalEnd
+                   ,GREATEST(DATETIME(s.UtcStartDateTime), i.IntervalStart) AS IntervalActivityStart
+                   ,LEAST(DATETIME(s.UtcEndDateTime), i.IntervalEnd) AS IntervalActivityEnd
+                FROM cteInterval i
+                --Include all intervals where the detail is active (overlaps)
+                INNER JOIN cteFactAgentActivity s
+                    ON DATETIME(s.UtcStartDateTime) < i.IntervalEnd --May need to update to <= if we get sub-microsecond durations
+                    AND DATETIME(s.UtcEndDateTime) > i.IntervalStart --May need to update to >= if we get sub-microsecond durations
+            )
+        )
+        SELECT
+            aai.SystemId SystemId
+           ,sy.SystemCode AS SystemCode
+           ,sy.SystemName AS SystemName
+           ,aai.ParentSystemId ParentSystemId
+           ,sy.ParentSystemCode AS ParentSystemCode
+           ,sy.ParentSystemName AS ParentSystemName
+           ,CAST(aai.IntervalStart AS DATE) AS UtcDate
+           ,CAST(FORMAT_DATE('%Y%m%d',aai.IntervalStart) AS INT) AS UtcStartDateId
+           ,CAST(FORMAT_TIMESTAMP('%H%M',aai.IntervalStart) AS INT) AS UtcStartIntervalId
+           ,aai.IntervalStart AS UtcStartDateTime
+           ,CAST(FORMAT_DATE('%Y%m%d',aai.IntervalEnd) AS INT) AS UtcEndDateId
+           ,CAST(FORMAT_TIMESTAMP('%H%M',aai.IntervalEnd) AS INT) AS UtcEndIntervalId
+           ,aai.IntervalEnd AS UtcEndDateTime
+           ,aai.SystemAgentLogin AS SystemAgentLogin
+           ,15 AS IntervalLength
+           ,aai.IntervalStart AS SystemStartDateTime
+           ,aai.IntervalEnd AS SystemEndDateTime
+           ,sy.TimeZoneId AS TimeZoneId
+           ,tz.TimeZoneCode AS TimeZoneCode
+           ,IFNULL(tz.TimeZoneOSFName,'America/Denver') AS TimeZoneName
+           ,tz.TimeZoneOffset AS TimeZoneOffset
+           ,IFNULL(aai.Duration,0) AS TotalDuration
+           ,aai.IntervalActivityDuration AS IntervalDuration
+           ,aai.SourceTable
+           ,aai.ActivityState AS ActivityState
+           ,aai.ActivityReason AS ActivityReason
+           ,aai.SystemAgentExtension AS SystemAgentExtension
+           ,SESSION_USER() AS LoadBy
+           ,CURRENT_TIMESTAMP AS LoadDate
+           ,'Dataform' AS LoadProcess
+           ,SESSION_USER() AS CreateBy
+           ,Current_timestamp AS CreateDate
+           ,'manual' AS CreateProcess
+           ,SESSION_USER() AS UpdateBy
+           ,CURRENT_TIMESTAMP AS UpdateDate
+           ,'Dataform' AS UpdateProcess
+           ,FALSE AS InactiveInd
+           ,CAST(NULL AS TIMESTAMP) AS InactiveDate
+           ,'' AS InactiveReason
+        FROM cteFactAgentActivityInterval AS aai
+        INNER JOIN `Edw.System-dimSystem` AS sy
+            ON aai.SystemId = sy.SystemId
+            AND NOT sy.InactiveInd
+        --Join to dimTimeZone because TimeZoneOffset in dimSystem is STRING instead of INT64
+        INNER JOIN `Edw.Location-dimTimeZone` AS tz
+            ON tz.TimeZoneId= sy.TimeZoneId
+            AND NOT tz.InactiveInd

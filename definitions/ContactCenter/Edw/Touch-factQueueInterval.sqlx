@@ -1,0 +1,2133 @@
+config {
+ type: "table",
+  schema: "Edw",
+  dependencies: ["PureCloud_QueueCampaignInterval"],
+  tags: ["Touch-factQueueInterval"]
+}
+   WITH Edw_factQueueInterval AS (
+         SELECT 
+            x.SystemId,
+            x.SystemCode,
+            x.SystemName,
+            x.ParentSystemId,
+            x.ParentSystemCode,
+            x.ParentSystemName,
+            x.UtcDate,
+            x.UtcStartDateId,
+            x.UtcStartIntervalId,
+            x.UtcStartDateTime,
+            x.UtcEndDateId,
+            x.UtcEndIntervalId,
+            x.UtcEndDateTime,
+            x.ServiceId,
+            x.SystemServiceCode,
+            x.ServiceName,
+            x.ChannelId,
+            x.ChannelCode,
+            x.ChannelName,
+            x.RoutingDirectionId,
+            x.RoutingDirectionCode,
+            x.RoutingDirectionName,
+            x.InteractionTypeId,
+            x.InteractionTypeCode,
+            x.InteractionTypeName,
+            x.IntervalLength,
+            x.SystemStartDateTime,
+            x.TimeZoneId,
+            x.TimeZoneCode,
+            x.TimeZoneName,
+            x.TimeZoneOffset,
+            SUM(x.InteractionAbandonedCount) AS InteractionAbandonedCount,
+            SUM(x.InteractionAbandonedCountInRange1) AS InteractionAbandonedCountInRange1,
+            SUM(x.InteractionAbandonedCountInRange2) AS InteractionAbandonedCountInRange2,
+            SUM(x.InteractionAbandonedCountInRange3) AS InteractionAbandonedCountInRange3,
+            SUM(x.InteractionAbandonedCountInRange4) AS InteractionAbandonedCountInRange4,
+            SUM(x.InteractionAbandonedCountInRange5) AS InteractionAbandonedCountInRange5,
+            SUM(x.InteractionAbandonedCountInRange6) AS InteractionAbandonedCountInRange6,
+            SUM(x.InteractionAbandonedCountInRange7) AS InteractionAbandonedCountInRange7,
+            SUM(x.InteractionAbandonedCountInRange8) AS InteractionAbandonedCountInRange8,
+            SUM(x.InteractionAbandonedCountInRange9) AS InteractionAbandonedCountInRange9,
+            SUM(x.InteractionAbandonedCountInRange10) AS InteractionAbandonedCountInRange10,
+            CAST(SUM(FLOOR(x.InteractionAbandonedInQueueTime/1000)) AS NUMERIC) AS InteractionAbandonedInQueueTime,
+            CAST(SUM(x.InteractionAfterWorkCommunicationTime) AS NUMERIC) AS InteractionAfterWorkCommunicationTime,
+            SUM(x.InteractionAfterWorkHandledCount) AS InteractionAfterWorkHandledCount,
+            CAST(SUM(FLOOR(x.InteractionAfterWorkTime/1000)) AS NUMERIC) AS InteractionAfterWorkTime,
+            SUM(x.InteractionAnsweredCount) AS InteractionAnsweredCount,
+            CAST(SUM(FLOOR(x.InteractionAnswerWaitTime/1000)) AS NUMERIC) AS InteractionAnswerWaitTime,
+            CAST(SUM(FLOOR(x.InteractionCommunicationTime/1000)) AS NUMERIC) AS InteractionCommunicationTime,            
+            SUM(x.InteractionConferencedCount) AS InteractionConferencedCount,
+            SUM(x.InteractionDequeuedCount) AS InteractionDequeuedCount,
+            CAST(SUM(x.InteractionDequeuedTime) AS NUMERIC) AS InteractionDequeuedTime,
+            SUM(x.InteractionDisconnectedCount) AS InteractionDisconnectedCount,
+            CAST(SUM(x.InteractionDisconnectedTime)AS NUMERIC) AS InteractionDisconnectedTime,
+            SUM(x.InteractionHandledCount) AS InteractionHandledCount,
+            SUM(x.InteractionHandledCountInRange1) AS InteractionHandledCountInRange1,
+            SUM(x.InteractionHandledCountInRange2) AS InteractionHandledCountInRange2,
+            SUM(x.InteractionHandledCountInRange3) AS InteractionHandledCountInRange3,
+            SUM(x.InteractionHandledCountInRange4) AS InteractionHandledCountInRange4,
+            SUM(x.InteractionHandledCountInRange5) AS InteractionHandledCountInRange5,
+            SUM(x.InteractionHandledCountInRange6) AS InteractionHandledCountInRange6,
+            SUM(x.InteractionHandledCountInRange7) AS InteractionHandledCountInRange7,
+            SUM(x.InteractionHandledCountInRange8) AS InteractionHandledCountInRange8,
+            SUM(x.InteractionHandledCountInRange9) AS InteractionHandledCountInRange9,
+            SUM(x.InteractionHandledCountInRange10) AS InteractionHandledCountInRange10,
+            CAST(SUM(FLOOR(x.InteractionHandledTime/1000)) AS NUMERIC) AS InteractionHandledTime,
+            SUM(x.InteractionHeldAbandonedCount) AS InteractionHeldAbandonedCount,
+            CAST(SUM(FLOOR(x.InteractionHoldTime/1000)) AS NUMERIC) AS InteractionHoldTime,
+            SUM(x.InteractionHeldCount) AS InteractionHeldCount,
+            SUM(x.InteractionInFlowCount) AS InteractionInFlowCount,
+            CAST(SUM(x.InteractionInServiceLevelCount) AS INT64) AS InteractionInServiceLevelCount,
+            SUM(x.InteractionInterFlowCount) AS InteractionInterFlowCount,
+            MAX(x.InteractionMaxInQueueCount) AS InteractionMaxInQueueCount,
+            CAST(MAX(FLOOR(x.InteractionMaxWaitTime/1000)) AS NUMERIC) AS InteractionMaxWaitTime,
+            SUM(x.InteractionNotificationAbandonedCount) AS InteractionNotificationAbandonedCount,
+            SUM(IFNULL(x.InteractionNotificationCount,0)) AS InteractionNotificationCount,
+            CAST(SUM(FLOOR(IFNULL(x.InteractionNotificationTime,0)/1000)) AS NUMERIC) AS InteractionNotificationTime,
+            SUM(x.InteractionOfferedCount) AS InteractionOfferedCount,
+            SUM(IFNULL(x.InteractionOutFlowCount,0)) AS InteractionOutFlowCount,
+            CAST(SUM(FLOOR(IFNULL(x.InteractionOutFlowTime,0)/1000)) AS NUMERIC) AS InteractionOutFlowTime,
+            SUM(IFNULL(x.InteractionPhantomAbandonedCount,0)) AS InteractionPhantomAbandonedCount,
+            SUM(x.InteractionRedirectedCount) AS InteractionRedirectedCount,
+            CAST(SUM(x.InteractionRedirectedTime) AS NUMERIC) AS InteractionRedirectedTime,
+            SUM(x.InteractionServiceLevelAbandonedCount) AS InteractionServiceLevelAbandonedCount,
+            CAST(MAX(x.InteractionServiceLevelTime)AS NUMERIC) AS InteractionServiceLevelTime,
+            SUM(x.InteractionSystemBusyErrorCount) AS InteractionSystemBusyErrorCount,
+            CAST(SUM(x.InteractionSystemBusyErrorTime) AS NUMERIC) AS InteractionSystemBusyErrorTime,
+            SUM(x.InteractionTransferredCount) AS InteractionTransferredCount,
+            SUM(x.InteractionWhileBusyCount) AS InteractionWhileBusyCount,
+            CAST(SUM(x.IntervalAfterWorkCommunicationTime) AS NUMERIC) AS IntervalAfterWorkCommunicationTime,
+            CAST(SUM(x.IntervalAfterWorkTime) AS NUMERIC) AS IntervalAfterWorkTime,
+            CAST(SUM(x.IntervalAvailableTime) AS NUMERIC) AS IntervalAvailableTime,
+            CAST(SUM(x.IntervalCommunicationTime) AS NUMERIC) AS IntervalCommunicationTime,
+            CAST(SUM(x.IntervalHoldTime) AS NUMERIC) AS IntervalHoldTime,
+            CAST(SUM(x.IntervalNotificationTime) AS NUMERIC) AS IntervalNotificationTime,
+            CAST(SUM(x.IntervalNotReadyTime)AS NUMERIC) AS IntervalNotReadyTime,
+            CAST(SUM(x.IntervalOnHoldInboundTalkTime)AS NUMERIC) AS IntervalOnHoldInboundTalkTime,
+            CAST(SUM(x.IntervalOnHoldOutboundTalkTime)AS NUMERIC) AS IntervalOnHoldOutboundTalkTime,
+            CAST(SUM(x.IntervalTotalOtherTime) AS NUMERIC) AS IntervalTotalOtherTime,    
+            CAST(SUM(x.IntervalStaffTime) AS NUMERIC) AS IntervalStaffTime,
+            MAX(x.CreateBy) AS CreateBy,
+            MAX(x.CreateDate) AS CreateDate,
+            MAX(x.CreateProcess) AS CreateProcess,
+            MAX(x.UpdateBy) AS UpdateBy,
+            MAX(x.UpdateDate) AS UpdateDate,
+            MAX(x.UpdateProcess) AS UpdateProcess,
+            MAX(x.InactiveInd) AS InactiveInd,
+            MAX(x.InactiveDate) AS InactiveDate,
+            MAX(x.InactiveReason) AS InactiveReason,
+            MAX(x.LoadBy) AS LoadBy,
+            MAX(x.LoadDate) AS LoadDate,
+            MAX(x.LoadProcess) AS LoadProcess,
+            MAX(x.IntervalPeriod01) AS IntervalPeriod01,
+            MAX(x.IntervalPeriod02) AS IntervalPeriod02,
+            MAX(x.IntervalPeriod03) AS IntervalPeriod03,
+            MAX(x.IntervalPeriod04) AS IntervalPeriod04,
+            MAX(x.IntervalPeriod05) AS IntervalPeriod05,
+            MAX(x.IntervalPeriod06) AS IntervalPeriod06,
+            MAX(x.IntervalPeriod07) AS IntervalPeriod07,
+            MAX(x.IntervalPeriod08) AS IntervalPeriod08,
+            MAX(x.IntervalPeriod09) AS IntervalPeriod09,
+            SUM(x.InteractionServiceLevelRona) AS InteractionServiceLevelRona,
+        FROM (
+            SELECT 
+                ch.ChannelCode as ChannelCode,
+                ch.ChannelId AS ChannelId,
+                IFNULL(ch.ChannelName,'') as ChannelName,
+                SESSION_USER() AS CreateBy,
+                CURRENT_TIMESTAMP AS CreateDate,
+                'MANUAL' AS CreateProcess,
+                CURRENT_TIMESTAMP AS InactiveDate,
+                FALSE AS InactiveInd,
+                '' InactiveReason,
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAbandon_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAbandon_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAbandon_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAbandon_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAbandon_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAbandon_count
+                     ELSE 0 END AS InteractionAbandonedCount, 
+                0 AS InteractionAbandonedCountInRange1,    
+                0 AS InteractionAbandonedCountInRange2,
+                0 AS InteractionAbandonedCountInRange3,    
+                0 AS InteractionAbandonedCountInRange4,    
+                0 AS InteractionAbandonedCountInRange5,    
+                0 AS InteractionAbandonedCountInRange6,    
+                0 AS InteractionAbandonedCountInRange7,    
+                0 AS InteractionAbandonedCountInRange8,    
+                0 AS InteractionAbandonedCountInRange9,    
+                0 AS InteractionAbandonedCountInRange10,
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAbandon_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAbandon_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAbandon_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAbandon_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAbandon_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAbandon_sum
+                     ELSE 0 END AS InteractionAbandonedInQueueTime, 
+                0 AS InteractionAfterWorkCommunicationTime, 
+                0 AS InteractionAfterWorkHandledCount,
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAcw_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAcw_sum
+                     ELSE 0 END AS InteractionAfterWorkTime, 
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAnswered_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAnswered_sum
+                     ELSE 0 END AS InteractionAnswerWaitTime,  
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAnswered_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAnswered_count
+                     ELSE 0 END AS InteractionAnsweredCount,        
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tTalkComplete_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tTalkComplete_sum
+                     ELSE 0 END AS InteractionCommunicationTime,             
+                0 AS InteractionConferencedCount,
+                0 AS InteractionDequeuedCount,    
+                0 AS InteractionDequeuedTime,
+                0 AS InteractionDisconnectedCount,
+                0 AS InteractionDisconnectedTime,    
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHandle_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHandle_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHandle_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHandle_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHandle_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHandle_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHandle_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHandle_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHandle_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHandle_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHandle_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHandle_count
+                     ELSE 0 END AS InteractionHandledCount,
+                0 AS InteractionHandledCountInRange1,
+                0 AS InteractionHandledCountInRange2, 
+                0 AS InteractionHandledCountInRange3, 
+                0 AS InteractionHandledCountInRange4, 
+                0 AS InteractionHandledCountInRange5, 
+                0 AS InteractionHandledCountInRange6, 
+                0 AS InteractionHandledCountInRange7, 
+                0 AS InteractionHandledCountInRange8, 
+                0 AS InteractionHandledCountInRange9, 
+                0 AS InteractionHandledCountInRange10, 
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHandle_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHandle_sum
+                     ELSE 0 END AS InteractionHandledTime,             
+                0 AS InteractionHeldAbandonedCount, 
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHeldComplete_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHeldComplete_count
+                     ELSE 0 END AS InteractionHeldCount,             
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tHeldComplete_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tHeldComplete_sum
+                     ELSE 0 END AS InteractionHoldTime,             
+                0 AS InteractionInFlowCount,
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.Inbound_oServiceLevel_numerator
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.Inbound_oServiceLevel_numerator
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.Inbound_oServiceLevel_numerator
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.Inbound_oServiceLevel_numerator
+                     ELSE 0 END AS InteractionInServiceLevelCount,
+                0 AS InteractionInterFlowCount,
+                0 AS InteractionMaxInQueueCount,
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tWait_max
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tWait_max
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tWait_max
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tWait_max
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tWait_max
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tWait_max
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tWait_max
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tWait_max
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tWait_max
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tWait_max
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tWait_max
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tWait_max
+                     ELSE 0 END AS InteractionMaxWaitTime,
+                0 AS InteractionNotificationAbandonedCount,  
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAlert_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAlert_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAlert_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAlert_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAlert_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAlert_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAlert_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAlert_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAlert_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAlert_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAlert_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAlert_count
+                     ELSE 0 END AS InteractionNotificationCount,   
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAlert_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAlert_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAlert_sum 
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAlert_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAlert_sum 
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAlert_sum 
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAlert_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAlert_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAlert_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tAlert_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tAlert_sum 
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tAlert_sum
+                     ELSE 0 END AS InteractionNotificationTime,
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nOffered_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nOffered_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nOffered_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nOffered_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nOffered_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nOffered_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nOffered_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nOffered_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nOffered_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nOffered_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nOffered_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nOffered_count
+                     ELSE 0 END AS InteractionOfferedCount, 
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tFlowOut_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tFlowOut_count
+                     ELSE 0 END AS InteractionOutFlowCount,
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tFlowOut_sum
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_tFlowOut_sum
+                     ELSE 0 END AS InteractionOutFlowTime,
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tShortAbandon_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_tShortAbandon_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tShortAbandon_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_tShortAbandon_count
+                     ELSE 0 END AS InteractionPhantomAbandonedCount,
+                0 AS InteractionRedirectedCount,     
+                0 AS InteractionRedirectedTime,
+                0 AS InteractionServiceLevelAbandonedCount,        
+                0 AS InteractionServiceLevelTime,
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nError_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nError_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nError_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nError_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nError_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nError_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nError_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nError_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nError_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nError_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nError_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nError_count
+                     ELSE 0 END AS InteractionSystemBusyErrorCount,
+                0 AS InteractionSystemBusyErrorTime,                 
+                CASE WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1 AND IFNULL(qc.OutboundCampaignId,'') = '' THEN qc.inbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 AND IFNULL(qc.OutboundCampaignId,'') != '' THEN qc.inbound_nTransferred_count
+                     WHEN it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2 THEN qc.outbound_nTransferred_count
+                     ELSE 0 END AS InteractionTransferredCount,    
+                it.InteractionTypeCode AS InteractionTypeCode,
+                it.InteractionTypeName AS InteractionTypeName,     
+                it.InteractionTypeId AS InteractionTypeId,    
+                0 AS InteractionWhileBusyCount,          
+                0 AS IntervalAfterWorkCommunicationTime,     
+                0 AS IntervalAfterWorkTime,      
+                0 AS IntervalAvailableTime,          
+                0 AS IntervalCommunicationTime,     
+                0 AS IntervalHoldTime,             
+                15 AS IntervalLength,
+                0 AS IntervalNotReadyTime,
+                0 AS IntervalNotificationTime, 
+                0 AS IntervalOnHoldInboundTalkTime,
+                0 AS IntervalOnHoldOutboundTalkTime,
+                0 AS IntervalStaffTime,     
+                0 AS IntervalTotalOtherTime,
+                SESSION_USER() AS LoadBy,
+                CURRENT_TIMESTAMP() AS LoadDate,
+                'Dataform' AS LoadProcess,    
+                sy.ParentSystemCode AS ParentSystemCode,
+                sy.ParentSystemId ParentSystemId,
+                sy.ParentSystemName AS ParentSystemName, 
+                rd.RoutingDirectionCode AS RoutingDirectionCode,
+                rd.RoutingDirectionId AS RoutingDirectionId,
+                rd.RoutingDirectionName AS RoutingDirectionName,
+                IFNULL(ser.ServiceId,-1) ServiceId,
+                IFNULL(ser.ServiceName,'Unknown') AS ServiceName,
+                sy.SystemCode AS SystemCode,
+                sy.SystemId AS SystemId,
+                sy.SystemName AS SystemName,
+                IFNULL(CAST(ser.SystemServiceCode AS STRING),'0') AS SystemServiceCode,
+                DATETIME(FORMAT_DATETIME('%Y-%m-%dT%H:%M:%E6S', qc.StartDate)) AS SystemStartDateTime,
+                sy.TimeZoneCode AS TimeZoneCode,
+                sy.TimeZoneId AS TimeZoneId,
+                IFNULL(sy.TimeZoneOSFName,'America/Denver') AS TimeZoneName,
+                CAST(CAST(sy.TimeZoneOffset AS FLOAT64) AS INT64) AS TimeZoneOffset,
+                SESSION_USER() UpdateBy,
+                CURRENT_TIMESTAMP UpdateDate,
+                'MANUAL' UpdateProcess,
+                CAST(qc.StartDate AS DATE) AS UtcDate,
+                CAST(FORMAT_DATE('%Y%m%d',qc.StartDate) AS INT) AS UtcStartDateId,
+                CAST(FORMAT_TIMESTAMP('%H%M',qc.StartDate) AS INT) AS UtcStartIntervalId,
+                qc.StartDate AS UtcStartDateTime,
+                CAST(FORMAT_DATE('%Y%m%d',qc.StartDate + INTERVAL 15 MINUTE) AS INT) AS UtcEndDateId,
+                CAST(FORMAT_TIMESTAMP('%H%M',qc.StartDate + INTERVAL 15 MINUTE) AS INT) AS UtcEndIntervalId,
+                DATETIME(qc.StartDate + INTERVAL 15 MINUTE) AS UtcEndDateTime,
+                0 AS IntervalPeriod01,
+                0 AS IntervalPeriod02,
+                0 AS IntervalPeriod03,
+                0 AS IntervalPeriod04,
+                0 AS IntervalPeriod05,
+                0 AS IntervalPeriod06,
+                0 AS IntervalPeriod07,
+                0 AS IntervalPeriod08,
+                0 AS IntervalPeriod09,
+                0 AS InteractionServiceLevelRona
+            FROM  ${ref("PureCloud_QueueCampaignInterval")} qc
+                INNER JOIN ${ref("System-dimSystem")} sy
+                    ON  qc.SystemId = sy.SystemId
+                INNER JOIN ${ref("Service-dimRoutingDirection")} rd
+                    ON rd.RoutingDirectionCode IN ('ALL', 'IB', 'OB')
+                INNER JOIN ${ref("Activity-dimInteractionType")}  it
+                    ON it.InteractionTypeCode IN ('ALL', 'AUTO-DIALED', 'MANUAL', 'ROUTED')
+                INNER JOIN ${ref("Service-dimChannel")} ch
+                    ON ch.ChannelCode IN (
+                                          IF(rd.RoutingDirectionCode = 'ALL','ALL',''),
+                                          IF(UPPER(qc.MediaType) = 'CHAT', 'CHAT',''),
+                                          IF(UPPER(qc.MediaType) = 'VOICE', 'VOICE',''),
+                                          IF(UPPER(qc.MediaType) = 'CALLBACK' AND it.InteractionTypeCode = 'MANUAL','VOICE',''),
+                                          IF(UPPER(qc.MediaType) = 'EMAIL', 'EMAIL',''),
+                                          IF(UPPER(qc.MediaType) = 'MESSAGE', 'SMS','')
+                                          )
+                LEFT JOIN ${ref("PureCloud-Queue")}q ON
+                      q.ParentSystemId = qc.ParentSystemId AND
+                      q.QueueId = qc.QueueId AND
+                      q.InactiveInd = false
+                LEFT JOIN ${ref("Service-dimServiceExpanded")} ser ON
+                      ser.ParentSystemId =  qc.ParentSystemId
+                      AND ser.SystemId =  qc.SystemId
+                      AND ser.UDF5 = IFNULL(q.QueueId, '99999')
+                      AND IF(q.QueueId is null,ser.ServiceCode = 4999,1=1)
+                      AND IF(q.QueueName is not null,UPPER(ser.ServiceDesc) = UPPER(CONCAT(q.QueueName, qc.MediaType)),1=1)
+                      AND DATE(TIMESTAMP(qc.StartDate),IFNULL(ser.ProgramTimeZoneOSFName,'America/Denver')) BETWEEN ser.StartDate AND ser.EndDate
+                      AND ser.ServiceTypeId = 5
+            WHERE
+                qc.InactiveInd = false AND 
+                ( 
+                    (it.InteractionTypeId = 1 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 1)
+                OR (it.InteractionTypeId = 1 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 1)
+                OR (it.InteractionTypeId = 1 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 1)
+                OR (it.InteractionTypeId = 1 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 1)
+                OR (it.InteractionTypeId = 3 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2)
+                OR (it.InteractionTypeId = 3 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2)
+                OR (it.InteractionTypeId = 3 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2)
+                OR (it.InteractionTypeId = 3 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2)
+                OR (it.InteractionTypeId = 4 AND ch.ChannelId = 1 AND rd.RoutingDirectionId = 2)
+                OR (it.InteractionTypeId = 4 AND ch.ChannelId = 2 AND rd.RoutingDirectionId = 2)
+                OR (it.InteractionTypeId = 4 AND ch.ChannelId = 3 AND rd.RoutingDirectionId = 2)
+                OR (it.InteractionTypeId = 4 AND ch.ChannelId = 4 AND rd.RoutingDirectionId = 2)
+                OR (it.InteractionTypeId = 8 AND ch.ChannelId = 11 AND rd.RoutingDirectionId = 9)
+                )
+        ) x
+        GROUP BY
+            x.SystemId,
+            x.SystemCode,
+            x.SystemName,
+            x.ParentSystemId,
+            x.ParentSystemCode,
+            x.ParentSystemName,
+            x.UtcDate,
+            x.UtcStartDateId,
+            x.UtcStartIntervalId,
+            x.UtcStartDateTime,
+            x.UtcEndDateId,
+            x.UtcEndIntervalId,
+            x.UtcEndDateTime,
+            x.ServiceId,
+            x.SystemServiceCode,
+            x.ServiceName,
+            x.ChannelId,
+            x.ChannelCode,
+            x.ChannelName,
+            x.RoutingDirectionId,
+            x.RoutingDirectionCode,
+            x.RoutingDirectionName,
+            x.InteractionTypeId,
+            x.InteractionTypeCode,
+            x.InteractionTypeName,
+            x.IntervalLength,
+            x.SystemStartDateTime,
+            x.TimeZoneId,
+            x.TimeZoneCode,
+            x.TimeZoneName,
+            x.TimeZoneOffset),
+ factQueueInterval AS (
+    SELECT
+      qi.SystemID
+    , qi.SystemCode
+    , qi.SystemName
+    , qi.ParentSystemId
+    , qi.ParentSystemCode
+    , qi.ParentSystemName
+    , qi.UtcDate
+    , qi.UtcStartDateTime
+    , qi.UtcEndDateTime
+    , qi.UtcStartIntervalId
+    , qi.UtcEndIntervalId
+    , qi.ServiceId
+    , CAST(qi.SystemServiceCode AS STRING) SystemServiceCode
+    , CAST(se.ServiceCode AS STRING) ServiceCode
+    , se.ServiceName
+    , se.ServiceTypeId
+    , qi.IntervalLength
+    , prg_tz.TimeZoneOsfName ProgramTimeZone
+    , prg_tz.TimezoneName ProgramTimeZoneName
+    , loc_tz.TimeZoneOsfName LocationTimeZoneOsfName
+    , loc_tz.TimeZoneName LocationTimeZoneName
+    , sys_tz.TimeZoneOsfName SwitchTimeZoneOsfName
+    , sys_tz.TimeZoneName SwitchTimeZoneName
+    , DATE(TIMESTAMP(qi.UtcStartDateTime), prg_tz.TimeZoneOSFName) ProgramStartDate
+    , DATETIME(TIMESTAMP(qi.UtcStartDateTime), prg_tz.TimeZoneOSFName) ProgramStartDateTime
+    , DATE(TIMESTAMP(qi.UtcStartDateTime), loc_tz.TimeZoneOSFName) LocationStartDate
+    , DATETIME(TIMESTAMP(qi.UtcStartDateTime), loc_tz.TimeZoneOSFName) LocationStartDateTime
+    , DATE(TIMESTAMP(qi.UtcStartDateTime), sys_tz.TimeZoneOSFName) SwitchStartDate
+    , DATETIME(TIMESTAMP(qi.UtcStartDateTime), sys_tz.TimeZoneOSFName) SwitchStartDateTime
+    , se.ProjectId AS SkillProjectId
+    , se.ProjectCode AS SkillProjectCode
+    , se.ProjectName AS SkillProjectName
+    , se.ProgramId AS SkillProgramID
+    , se.ProgramCode AS SkillProgramCode
+    , se.ProgramName AS SkillProgramName
+    , se.ClientId AS SkillClientId
+    , se.ClientCode AS SkillClientCode
+    , se.ClientName AS SkillClientName
+    , se.ParentClientId AS SkillParentClientId
+    , se.ParentClientCode AS SkillParentClientCode
+    , se.ParentClientName AS SkillParentClientName
+    , sy.SystemTypeId AS SystemTypeId
+    , sy.SystemTypeCode AS SystemTypeCode
+    , sy.SystemTypeName AS SystemTypeName
+    , sf.ServiceFunctionID AS ServiceFunctionID
+    , sf.ServiceFunctionCode AS ServiceFunctionCode
+    , sf.ServiceFunctionName AS ServiceFunctionName
+    , sft.ServiceFunctionTypeID AS ServiceFunctionTypeID
+    , loc.LocationId AS SkillLocationId
+    , loc.LocationCode AS SkillLocationCode
+    , loc.LocationName AS SkillLocationName
+    , sa.ServiceAttributeTypeID
+    , sa.ServiceAttributeValue
+    , se.ServiceGroup1Name
+    , se.ServiceGroup2Name
+    , CASE WHEN sab.ServiceId is null THEN TRUE
+           ELSE FALSE
+           END AS BillableSkillIndicator
+     ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS OutboundEmailManualInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS OutboundChatManualInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS OutboundEmailAutoDialedInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS OutboundSmsAutoDialedInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionAbandonedCount 
+        ELSE 0
+        END AS OutboundSmsManualInteractionAbandonedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange1 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange1
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange10 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange10
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange2 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange2
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange3 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange3
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange4 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange4
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange5 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange5
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange6 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange6
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange7 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange7
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange8 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange8
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedCountInRange9 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedCountInRange9
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedInQueueTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAbandonedInQueueTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedInQueueTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionAbandonedInQueueTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAbandonedInQueueTime 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionAbandonedInQueueTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAbandonedInQueueTime 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionAbandonedInQueueTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAbandonedInQueueTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionAbandonedInQueueTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 3 THEN InteractionAfterWorkCommunicationTime 
+        ELSE 0
+        END AS InboundVoiceManualInteractionAfterWorkCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionAfterWorkCommunicationTime 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionAfterWorkCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 3 THEN InteractionAfterWorkHandledCount 
+        ELSE 0
+        END AS InboundVoiceManualInteractionAfterWorkHandledCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionAfterWorkHandledCount 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionAfterWorkHandledCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS OutboundChatManualInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS OutboundEmailAutoDialedInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS OutboundSmsManualInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAfterWorkTime 
+        ELSE 0
+        END AS OutboundSmsAutoDialedInteractionAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAnswerWaitTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAnswerWaitTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAnswerWaitTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionAnswerWaitTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAnswerWaitTime 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionAnswerWaitTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAnswerWaitTime 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionAnswerWaitTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionAnswerWaitTime 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionAnswerWaitTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAnswerWaitTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionAnswerWaitTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAnsweredCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionAnsweredCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAnsweredCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionAnsweredCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionAnsweredCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionAnsweredCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 2 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS InboundVoiceExtensionInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 5 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS InboundVoiceInternalInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 5 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundVoiceInternalInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundChatManualInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundEmailManualInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundEmailAutoDialedInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundSmsManualInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionCommunicationTime 
+        ELSE 0
+        END AS OutboundSmsAutoDialedInteractionCommunicationTime
+    ,CASE WHEN qi.ChannelId = 11 AND qi.RoutingDirectionId = 9 AND qi.InteractionTypeId = 8 THEN InteractionConferencedCount 
+        ELSE 0
+        END AS AllAllAllInteractionConferencedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionDequeuedCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionDequeuedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionDequeuedTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionDequeuedTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionDisconnectedCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionDisconnectedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionDisconnectedCount 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionDisconnectedCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionDisconnectedCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionDisconnectedCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionDisconnectedCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionDisconnectedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionDisconnectedCount 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionDisconnectedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionDisconnectedTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionDisconnectedTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionDisconnectedTime 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionDisconnectedTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionDisconnectedTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionDisconnectedTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionDisconnectedTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionDisconnectedTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionDisconnectedTime 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionDisconnectedTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 2 THEN InteractionHandledCount 
+        ELSE 0
+        END AS InboundVoiceExtensionInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 5 THEN InteractionHandledCount 
+        ELSE 0
+        END AS InboundVoiceInternalInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 5 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundVoiceInternalInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCount 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundChatManualInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundEmailManualInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundEmailAutoDialedInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundSmsManualInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHandledCount 
+        ELSE 0
+        END AS OutboundSmsAutoDialedInteractionHandledCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange1 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange1
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange10 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange10
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange2 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange2
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange3 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange3
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange4 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange4
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange5 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange5
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange6 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange6
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange7 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange7
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange8 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange8
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledCountInRange9 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledCountInRange9
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 2 THEN InteractionHandledTime 
+        ELSE 0
+        END AS InboundVoiceExtensionInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 5 THEN InteractionHandledTime 
+        ELSE 0
+        END AS InboundVoiceInternalInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 5 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundVoiceInternalInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundChatManualInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledTime 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundEmailManualInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundEmailAutoDialedInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHandledTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundSmsManualInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHandledTime 
+        ELSE 0
+        END AS OutboundSmsAutoDialedInteractionHandledTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHeldAbandonedCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHeldAbandonedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHeldCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHeldCount 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHeldCount 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 5 THEN InteractionHeldCount 
+        ELSE 0
+        END AS InboundVoiceInternalInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionHeldCount 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHeldCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHeldCount 
+        ELSE 0
+        END AS OutboundChatManualInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHeldCount 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHeldCount 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHeldCount 
+        ELSE 0
+        END AS OutboundEmailManualInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHeldCount 
+        ELSE 0
+        END AS OutboundEmailAutoDialedInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHeldCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHeldCount 
+        ELSE 0
+        END AS OutboundSmsManualInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHeldCount 
+        ELSE 0
+        END AS OutboundSmsAutoDialedInteractionHeldCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHoldTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHoldTime 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHoldTime 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 5 THEN InteractionHoldTime 
+        ELSE 0
+        END AS InboundVoiceInternalInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionHoldTime 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHoldTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHoldTime 
+        ELSE 0
+        END AS OutboundChatManualInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHoldTime 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHoldTime 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHoldTime 
+        ELSE 0
+        END AS OutboundEmailManualInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionInFlowCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionInFlowCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHoldTime 
+        ELSE 0
+        END AS OutboundEmailAutoDialedInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionHoldTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionHoldTime 
+        ELSE 0
+        END AS OutboundSmsManualInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionHoldTime 
+        ELSE 0
+        END AS OutboundSmsAutoDialedInteractionHoldTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionInServiceLevelCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionInServiceLevelCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionInServiceLevelCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionInServiceLevelCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionInServiceLevelCount 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionInServiceLevelCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionInServiceLevelCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionInServiceLevelCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionInterFlowCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionInterFlowCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionMaxInQueueCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionMaxInQueueCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionMaxWaitTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionMaxWaitTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionMaxWaitTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionMaxWaitTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionMaxWaitTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionMaxWaitTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionNotificationAbandonedCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionNotificationAbandonedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionNotificationCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionNotificationCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionNotificationCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionNotificationCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionNotificationCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionNotificationCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionNotificationTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionNotificationTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionNotificationTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionNotificationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionNotificationTime 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionNotificationTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionNotificationTime 
+        ELSE 0
+        END AS OutboundChatManualInteractionNotificationTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionNotificationTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionNotificationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS OutboundChatManualInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS OutboundEmailManualInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS OutboundEmailAutoDialedInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS OutboundSmsManualInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionOfferedCount 
+        ELSE 0
+        END AS OutboundSmsAutoDialedInteractionOfferedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionOutFlowCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionOutFlowCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionOutFlowTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionOutFlowTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionPhantomAbandonedCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionPhantomAbandonedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionRedirectedCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionRedirectedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionRedirectedTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionRedirectedTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionServiceLevelAbandonedCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionServiceLevelAbandonedCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionServiceLevelAbandonedCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionServiceLevelAbandonedCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionServiceLevelTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionServiceLevelTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionServiceLevelTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionServiceLevelTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionServiceLevelTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionServiceLevelTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionSystemBusyErrorCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionSystemBusyErrorCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionSystemBusyErrorCount 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionSystemBusyErrorCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionSystemBusyErrorCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionSystemBusyErrorCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionSystemBusyErrorCount 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionSystemBusyErrorCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionSystemBusyErrorCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionSystemBusyErrorCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionSystemBusyErrorTime 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionSystemBusyErrorTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionSystemBusyErrorTime 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionSystemBusyErrorTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionSystemBusyErrorTime 
+        ELSE 0
+        END AS InboundChatRoutedInteractionSystemBusyErrorTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN InteractionSystemBusyErrorTime 
+        ELSE 0
+        END AS OutboundVoiceResAdInteractionSystemBusyErrorTime
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionSystemBusyErrorTime 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionSystemBusyErrorTime
+    ,CASE WHEN qi.ChannelId = 11 AND qi.RoutingDirectionId = 9 AND qi.InteractionTypeId = 8 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS AllAllAllInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS InboundChatRoutedInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS InboundEmailRoutedInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS OutboundChatAutoDialedInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS OutboundEmailAutoDialedInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS OutboundChatManualInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS OutboundEmailManualInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS InboundSmsRoutedInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS OutboundSmsAutoDialedInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 4 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionTransferredCount 
+        ELSE 0
+        END AS OutboundSmsManualInteractionTransferredCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN InteractionWhileBusyCount 
+        ELSE 0
+        END AS OutboundVoiceManualInteractionWhileBusyCount
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 3 THEN IntervalAfterWorkCommunicationTime 
+        ELSE 0
+        END AS InboundVoiceManualIntervalAfterWorkCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN IntervalAfterWorkCommunicationTime 
+        ELSE 0
+        END AS OutboundVoiceManualIntervalAfterWorkCommunicationTime
+    ,CASE WHEN qi.ChannelId = 11 AND qi.RoutingDirectionId = 9 AND qi.InteractionTypeId = 8 THEN IntervalAfterWorkTime 
+        ELSE 0
+        END AS AllAllAllIntervalAfterWorkTime
+    ,CASE WHEN qi.ChannelId = 11 AND qi.RoutingDirectionId = 9 AND qi.InteractionTypeId = 8 THEN IntervalAvailableTime 
+        ELSE 0
+        END AS AllAllAllIntervalAvailableTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalCommunicationTime 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 2 THEN IntervalCommunicationTime 
+        ELSE 0
+        END AS InboundVoiceExtensionIntervalCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 3 THEN IntervalCommunicationTime 
+        ELSE 0
+        END AS OutboundVoiceManualIntervalCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN IntervalCommunicationTime 
+        ELSE 0
+        END AS OutboundVoiceAutoDialedIntervalCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 9 THEN IntervalCommunicationTime 
+        ELSE 0
+        END AS OutboundVoiceResAdIntervalCommunicationTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalCommunicationTime 
+        ELSE 0
+        END AS InboundChatRoutedIntervalCommunicationTime
+    ,CASE WHEN qi.ChannelId = 3 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalCommunicationTime 
+        ELSE 0
+        END AS InboundEmailRoutedIntervalCommunicationTime
+    ,CASE WHEN qi.ChannelId = 2 AND qi.RoutingDirectionId = 2 AND qi.InteractionTypeId = 4 THEN IntervalCommunicationTime 
+        ELSE 0
+        END AS OutboundChatAutoDialedIntervalCommunicationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalHoldTime 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalHoldTime
+    ,CASE WHEN qi.ChannelId = 11 AND qi.RoutingDirectionId = 9 AND qi.InteractionTypeId = 8 THEN IntervalHoldTime 
+        ELSE 0
+        END AS AllAllAllIntervalHoldTime
+    ,CASE WHEN qi.ChannelId = 11 AND qi.RoutingDirectionId = 9 AND qi.InteractionTypeId = 8 THEN IntervalNotReadyTime 
+        ELSE 0
+        END AS AllAllAllIntervalNotReadyTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalNotificationTime 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalNotificationTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalOnHoldInboundTalkTime 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalOnHoldInboundTalkTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalOnHoldOutboundTalkTime 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalOnHoldOutboundTalkTime
+    ,CASE WHEN qi.ChannelId = 11 AND qi.RoutingDirectionId = 9 AND qi.InteractionTypeId = 8 THEN IntervalStaffTime 
+        ELSE 0
+        END AS AllAllAllIntervalStaffTime
+    ,CASE WHEN qi.ChannelId = 11 AND qi.RoutingDirectionId = 9 AND qi.InteractionTypeId = 8 THEN IntervalTotalOtherTime 
+        ELSE 0
+        END AS AllAllAllIntervalTotalOtherTime
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalPeriod01 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalPeriod01
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalPeriod02 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalPeriod02
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalPeriod03 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalPeriod03
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalPeriod04 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalPeriod04
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalPeriod05 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalPeriod05
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalPeriod06 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalPeriod06
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalPeriod07 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalPeriod07
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalPeriod08 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalPeriod08
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN IntervalPeriod09 
+        ELSE 0
+        END AS InboundVoiceRoutedIntervalPeriod09
+    ,CASE WHEN qi.ChannelId = 1 AND qi.RoutingDirectionId = 1 AND qi.InteractionTypeId = 1 THEN InteractionServiceLevelRona 
+        ELSE 0
+        END AS InboundVoiceRoutedInteractionServiceLevelRona
+    ,CURRENT_TIMESTAMP LoadDate
+    ,CASE
+		WHEN se.ServiceFunctionId NOT IN (31,14,22) 
+			THEN True
+		ELSE False
+		END ReportableSkillInd
+    , CAST(NULL AS TIMESTAMP) InactiveDate
+    , FALSE AS InactiveInd
+    , '' InactiveReason
+  FROM Edw_factQueueInterval qi
+  INNER JOIN ${ref("System-dimSystem")} sy 
+      ON  qi.SystemId = sy.SystemId
+      AND sy.InactiveInd = False
+  LEFT JOIN ${ref("Service-dimServiceExpanded")} se
+      ON qi.ServiceId = se.ServiceId
+      AND se.InactiveInd = False
+  LEFT OUTER JOIN ${ref("Service-dimServiceFunction")} sf
+      ON se.ServiceFunctionId = sf.ServiceFunctionId
+      AND sf.InactiveInd = False
+  LEFT OUTER JOIN ${ref("Service-dimServiceFunctionType")} sft
+      ON sf.ServiceFunctionId = sft.ServiceFunctionId
+      AND sft.InactiveInd = False
+  LEFT OUTER JOIN ${ref("Service-dimServiceAttribute")} sa
+      ON qi.ServiceId = sa.ServiceId
+      AND sa.ServiceAttributeTypeId = 8
+      and sa.InactiveInd = False
+  LEFT OUTER JOIN ${ref("Location-dimTimeZone")}prg_tz
+      ON se.ProgramTimezoneId = prg_tz.TimeZoneId
+      AND prg_tz.TimeZoneOSFName <> ""
+      and prg_tz.InactiveInd = False
+  LEFT OUTER JOIN ${ref("Location-dimLocation")}  as loc
+      ON se.LocationId = loc.LocationId
+      AND loc.InactiveInd = False
+  LEFT OUTER JOIN ${ref("Location-dimTimeZone")} loc_tz
+      ON loc.TimeZoneId = loc_tz.TimeZoneId
+      AND loc_tz.TimeZoneOSFName <> ""
+      and loc_tz.InactiveInd = False
+  LEFT OUTER JOIN ${ref("Location-dimTimeZone")}  sys_tz
+      ON sy.TimeZoneId = sys_tz.TimeZoneId
+      AND sys_tz.TimeZoneOSFName <> ""
+      and sys_tz.InactiveInd = False
+  LEFT OUTER JOIN ${ref("Service-dimServiceAttribute")} sab
+      ON qi.ServiceId = sab.ServiceId
+      AND sab.ServiceAttributeTypeID = 10
+      AND sab.InactiveInd = False
+  WHERE qi.InactiveInd = False),
+  metric_calculations_cte AS (
+  SELECT
+    SystemID,
+    SystemCode,
+    SystemName,
+    ParentSystemId,
+    ParentSystemCode,
+    ParentSystemName,
+    UtcDate,
+    UtcStartDateTime,
+    UtcEndDateTime,
+    UtcStartIntervalId,
+    UtcEndIntervalId,
+    ServiceId,
+    SystemServiceCode,
+    ServiceCode,
+    ServiceName,
+    ServiceTypeId,
+    IntervalLength,
+    ProgramTimeZone,
+    ProgramTimeZoneName,
+    LocationTimeZoneOsfName,
+    LocationTimeZoneName,
+    SwitchTimeZoneOsfName,
+    SwitchTimeZoneName,
+    ProgramStartDate,
+    ProgramStartDateTime,
+    LocationStartDate,
+    LocationStartDateTime,
+    SwitchStartDate,
+    SwitchStartDateTime,
+    SkillProjectId,
+    SkillProjectCode,
+    SkillProjectName,
+    SkillProgramID,
+    SkillProgramCode,
+    SkillProgramName,
+    SkillClientId,
+    SkillClientCode,
+    SkillClientName,
+    SkillParentClientId,
+    SkillParentClientCode,
+    SkillParentClientName,
+    SystemTypeId,
+    SystemTypeCode,
+    SystemTypeName,
+    ServiceFunctionID,
+    ServiceFunctionCode,
+    ServiceFunctionName,
+    ServiceFunctionTypeID,
+    SkillLocationId,
+    SkillLocationCode,
+    SkillLocationName,
+    ServiceAttributeTypeID,
+    ServiceAttributeValue,
+    ServiceGroup1Name,
+    ServiceGroup2Name,
+    BillableSkillIndicator,
+    InboundVoiceRoutedInteractionAbandonedCount,
+    InboundChatRoutedInteractionAbandonedCount,
+    InboundEmailRoutedInteractionAbandonedCount,
+    OutboundVoiceAutoDialedInteractionAbandonedCount,
+    OutboundChatAutoDialedInteractionAbandonedCount,
+    OutboundEmailManualInteractionAbandonedCount,
+    OutboundChatManualInteractionAbandonedCount,
+    OutboundVoiceManualInteractionAbandonedCount,
+    OutboundEmailAutoDialedInteractionAbandonedCount,
+    InboundSmsRoutedInteractionAbandonedCount,
+    OutboundSmsAutoDialedInteractionAbandonedCount,
+    OutboundSmsManualInteractionAbandonedCount,
+    InboundVoiceRoutedInteractionAbandonedCountInRange1,
+    InboundVoiceRoutedInteractionAbandonedCountInRange10,
+    InboundVoiceRoutedInteractionAbandonedCountInRange2,
+    InboundVoiceRoutedInteractionAbandonedCountInRange3,
+    InboundVoiceRoutedInteractionAbandonedCountInRange4,
+    InboundVoiceRoutedInteractionAbandonedCountInRange5,
+    InboundVoiceRoutedInteractionAbandonedCountInRange6,
+    InboundVoiceRoutedInteractionAbandonedCountInRange7,
+    InboundVoiceRoutedInteractionAbandonedCountInRange8,
+    InboundVoiceRoutedInteractionAbandonedCountInRange9,
+    InboundVoiceRoutedInteractionAbandonedInQueueTime,
+    InboundChatRoutedInteractionAbandonedInQueueTime,
+    OutboundVoiceAutoDialedInteractionAbandonedInQueueTime,
+    OutboundChatAutoDialedInteractionAbandonedInQueueTime,
+    InboundSmsRoutedInteractionAbandonedInQueueTime,
+    InboundVoiceManualInteractionAfterWorkCommunicationTime,
+    OutboundVoiceManualInteractionAfterWorkCommunicationTime,
+    InboundVoiceManualInteractionAfterWorkHandledCount,
+    OutboundVoiceManualInteractionAfterWorkHandledCount,
+    InboundVoiceRoutedInteractionAfterWorkTime,
+    OutboundVoiceManualInteractionAfterWorkTime,
+    OutboundVoiceAutoDialedInteractionAfterWorkTime,
+    OutboundVoiceResAdInteractionAfterWorkTime,
+    InboundChatRoutedInteractionAfterWorkTime,
+    OutboundChatManualInteractionAfterWorkTime,
+    OutboundChatAutoDialedInteractionAfterWorkTime,
+    InboundEmailRoutedInteractionAfterWorkTime,
+    OutboundEmailAutoDialedInteractionAfterWorkTime,
+    InboundSmsRoutedInteractionAfterWorkTime,
+    OutboundSmsManualInteractionAfterWorkTime,
+    OutboundSmsAutoDialedInteractionAfterWorkTime,
+    InboundVoiceRoutedInteractionAnswerWaitTime,
+    InboundChatRoutedInteractionAnswerWaitTime,
+    InboundEmailRoutedInteractionAnswerWaitTime,
+    OutboundVoiceAutoDialedInteractionAnswerWaitTime,
+    OutboundChatAutoDialedInteractionAnswerWaitTime,
+    InboundSmsRoutedInteractionAnswerWaitTime,
+    InboundVoiceRoutedInteractionAnsweredCount,
+    InboundChatRoutedInteractionAnsweredCount,
+    InboundSmsRoutedInteractionAnsweredCount,
+    InboundVoiceRoutedInteractionCommunicationTime,
+    InboundVoiceExtensionInteractionCommunicationTime,
+    OutboundVoiceManualInteractionCommunicationTime,
+    OutboundVoiceAutoDialedInteractionCommunicationTime,
+    InboundVoiceInternalInteractionCommunicationTime,
+    OutboundVoiceInternalInteractionCommunicationTime,
+    OutboundVoiceResAdInteractionCommunicationTime,
+    InboundChatRoutedInteractionCommunicationTime,
+    OutboundChatManualInteractionCommunicationTime,
+    OutboundChatAutoDialedInteractionCommunicationTime,
+    InboundEmailRoutedInteractionCommunicationTime,
+    OutboundEmailManualInteractionCommunicationTime,
+    OutboundEmailAutoDialedInteractionCommunicationTime,
+    InboundSmsRoutedInteractionCommunicationTime,
+    OutboundSmsManualInteractionCommunicationTime,
+    OutboundSmsAutoDialedInteractionCommunicationTime,
+    AllAllAllInteractionConferencedCount,
+    InboundVoiceRoutedInteractionDequeuedCount,
+    InboundVoiceRoutedInteractionDequeuedTime,
+    InboundVoiceRoutedInteractionDisconnectedCount,
+    OutboundVoiceManualInteractionDisconnectedCount,
+    InboundChatRoutedInteractionDisconnectedCount,
+    InboundSmsRoutedInteractionDisconnectedCount,
+    OutboundVoiceResAdInteractionDisconnectedCount,
+    InboundVoiceRoutedInteractionDisconnectedTime,
+    OutboundVoiceManualInteractionDisconnectedTime,
+    InboundChatRoutedInteractionDisconnectedTime,
+    InboundSmsRoutedInteractionDisconnectedTime,
+    OutboundVoiceResAdInteractionDisconnectedTime,
+    InboundVoiceRoutedInteractionHandledCount,
+    InboundVoiceExtensionInteractionHandledCount,
+    OutboundVoiceManualInteractionHandledCount,
+    OutboundVoiceAutoDialedInteractionHandledCount,
+    InboundVoiceInternalInteractionHandledCount,
+    OutboundVoiceInternalInteractionHandledCount,
+    OutboundVoiceResAdInteractionHandledCount,
+    InboundChatRoutedInteractionHandledCount,
+    InboundEmailRoutedInteractionHandledCount,
+    OutboundChatManualInteractionHandledCount,
+    OutboundEmailManualInteractionHandledCount,
+    OutboundChatAutoDialedInteractionHandledCount,
+    OutboundEmailAutoDialedInteractionHandledCount,
+    InboundSmsRoutedInteractionHandledCount,
+    OutboundSmsManualInteractionHandledCount,
+    OutboundSmsAutoDialedInteractionHandledCount,
+    InboundVoiceRoutedInteractionHandledCountInRange1,
+    InboundVoiceRoutedInteractionHandledCountInRange10,
+    InboundVoiceRoutedInteractionHandledCountInRange2,
+    InboundVoiceRoutedInteractionHandledCountInRange3,
+    InboundVoiceRoutedInteractionHandledCountInRange4,
+    InboundVoiceRoutedInteractionHandledCountInRange5,
+    InboundVoiceRoutedInteractionHandledCountInRange6,
+    InboundVoiceRoutedInteractionHandledCountInRange7,
+    InboundVoiceRoutedInteractionHandledCountInRange8,
+    InboundVoiceRoutedInteractionHandledCountInRange9,
+    InboundVoiceRoutedInteractionHandledTime,
+    InboundVoiceExtensionInteractionHandledTime,
+    OutboundVoiceManualInteractionHandledTime,
+    OutboundVoiceAutoDialedInteractionHandledTime,
+    InboundVoiceInternalInteractionHandledTime,
+    OutboundVoiceInternalInteractionHandledTime,
+    OutboundVoiceResAdInteractionHandledTime,
+    InboundChatRoutedInteractionHandledTime,
+    OutboundChatManualInteractionHandledTime,
+    OutboundChatAutoDialedInteractionHandledTime,
+    InboundEmailRoutedInteractionHandledTime,
+    OutboundEmailManualInteractionHandledTime,
+    OutboundEmailAutoDialedInteractionHandledTime,
+    InboundSmsRoutedInteractionHandledTime,
+    OutboundSmsManualInteractionHandledTime,
+    OutboundSmsAutoDialedInteractionHandledTime,
+    InboundVoiceRoutedInteractionHeldAbandonedCount,
+    InboundVoiceRoutedInteractionHeldCount,
+    OutboundVoiceManualInteractionHeldCount,
+    OutboundVoiceAutoDialedInteractionHeldCount,
+    InboundVoiceInternalInteractionHeldCount,
+    OutboundVoiceResAdInteractionHeldCount,
+    InboundChatRoutedInteractionHeldCount,
+    OutboundChatManualInteractionHeldCount,
+    OutboundChatAutoDialedInteractionHeldCount,
+    InboundEmailRoutedInteractionHeldCount,
+    OutboundEmailManualInteractionHeldCount,
+    OutboundEmailAutoDialedInteractionHeldCount,
+    InboundSmsRoutedInteractionHeldCount,
+    OutboundSmsManualInteractionHeldCount,
+    OutboundSmsAutoDialedInteractionHeldCount,
+    InboundVoiceRoutedInteractionHoldTime,
+    OutboundVoiceManualInteractionHoldTime,
+    OutboundVoiceAutoDialedInteractionHoldTime,
+    InboundVoiceInternalInteractionHoldTime,
+    OutboundVoiceResAdInteractionHoldTime,
+    InboundChatRoutedInteractionHoldTime,
+    OutboundChatManualInteractionHoldTime,
+    OutboundChatAutoDialedInteractionHoldTime,
+    InboundEmailRoutedInteractionHoldTime,
+    OutboundEmailManualInteractionHoldTime,
+    InboundVoiceRoutedInteractionInFlowCount,
+    OutboundEmailAutoDialedInteractionHoldTime,
+    InboundSmsRoutedInteractionHoldTime,
+    OutboundSmsManualInteractionHoldTime,
+    OutboundSmsAutoDialedInteractionHoldTime,
+    InboundVoiceRoutedInteractionInServiceLevelCount,
+    InboundChatRoutedInteractionInServiceLevelCount,
+    InboundEmailRoutedInteractionInServiceLevelCount,
+    InboundSmsRoutedInteractionInServiceLevelCount,
+    InboundVoiceRoutedInteractionInterFlowCount,
+    InboundVoiceRoutedInteractionMaxInQueueCount,
+    InboundVoiceRoutedInteractionMaxWaitTime,
+    InboundChatRoutedInteractionMaxWaitTime,
+    InboundSmsRoutedInteractionMaxWaitTime,
+    InboundVoiceRoutedInteractionNotificationAbandonedCount,
+    InboundVoiceRoutedInteractionNotificationCount,
+    InboundChatRoutedInteractionNotificationCount,
+    InboundSmsRoutedInteractionNotificationCount,
+    InboundVoiceRoutedInteractionNotificationTime,
+    InboundChatRoutedInteractionNotificationTime,
+    OutboundVoiceManualInteractionNotificationTime,
+    OutboundChatManualInteractionNotificationTime,
+    InboundSmsRoutedInteractionNotificationTime,
+    InboundVoiceRoutedInteractionOfferedCount,
+    InboundChatRoutedInteractionOfferedCount,
+    InboundEmailRoutedInteractionOfferedCount,
+    OutboundVoiceManualInteractionOfferedCount,
+    OutboundChatManualInteractionOfferedCount,
+    OutboundVoiceAutoDialedInteractionOfferedCount,
+    OutboundChatAutoDialedInteractionOfferedCount,
+    OutboundEmailManualInteractionOfferedCount,
+    OutboundEmailAutoDialedInteractionOfferedCount,
+    InboundSmsRoutedInteractionOfferedCount,
+    OutboundSmsManualInteractionOfferedCount,
+    OutboundSmsAutoDialedInteractionOfferedCount,
+    InboundVoiceRoutedInteractionOutFlowCount,
+    InboundVoiceRoutedInteractionOutFlowTime,
+    InboundVoiceRoutedInteractionPhantomAbandonedCount,
+    InboundVoiceRoutedInteractionRedirectedCount,
+    InboundVoiceRoutedInteractionRedirectedTime,
+    InboundVoiceRoutedInteractionServiceLevelAbandonedCount,
+    InboundChatRoutedInteractionServiceLevelAbandonedCount,
+    InboundVoiceRoutedInteractionServiceLevelTime,
+    InboundChatRoutedInteractionServiceLevelTime,
+    InboundSmsRoutedInteractionServiceLevelTime,
+    InboundVoiceRoutedInteractionSystemBusyErrorCount,
+    OutboundVoiceManualInteractionSystemBusyErrorCount,
+    InboundChatRoutedInteractionSystemBusyErrorCount,
+    OutboundVoiceResAdInteractionSystemBusyErrorCount,
+    InboundSmsRoutedInteractionSystemBusyErrorCount,
+    InboundVoiceRoutedInteractionSystemBusyErrorTime,
+    OutboundVoiceManualInteractionSystemBusyErrorTime,
+    InboundChatRoutedInteractionSystemBusyErrorTime,
+    OutboundVoiceResAdInteractionSystemBusyErrorTime,
+    InboundSmsRoutedInteractionSystemBusyErrorTime,
+    AllAllAllInteractionTransferredCount,
+    InboundVoiceRoutedInteractionTransferredCount,
+    InboundChatRoutedInteractionTransferredCount,
+    InboundEmailRoutedInteractionTransferredCount,
+    OutboundVoiceAutoDialedInteractionTransferredCount,
+    OutboundChatAutoDialedInteractionTransferredCount,
+    OutboundEmailAutoDialedInteractionTransferredCount,
+    OutboundVoiceManualInteractionTransferredCount,
+    OutboundChatManualInteractionTransferredCount,
+    OutboundEmailManualInteractionTransferredCount,
+    InboundSmsRoutedInteractionTransferredCount,
+    OutboundSmsAutoDialedInteractionTransferredCount,
+    OutboundSmsManualInteractionTransferredCount,
+    OutboundVoiceManualInteractionWhileBusyCount,
+    InboundVoiceManualIntervalAfterWorkCommunicationTime,
+    OutboundVoiceManualIntervalAfterWorkCommunicationTime,
+    AllAllAllIntervalAfterWorkTime,
+    AllAllAllIntervalAvailableTime,
+    InboundVoiceRoutedIntervalCommunicationTime,
+    InboundVoiceExtensionIntervalCommunicationTime,
+    OutboundVoiceManualIntervalCommunicationTime,
+    OutboundVoiceAutoDialedIntervalCommunicationTime,
+    OutboundVoiceResAdIntervalCommunicationTime,
+    InboundChatRoutedIntervalCommunicationTime,
+    InboundEmailRoutedIntervalCommunicationTime,
+    OutboundChatAutoDialedIntervalCommunicationTime,
+    InboundVoiceRoutedIntervalHoldTime,
+    AllAllAllIntervalHoldTime,
+    AllAllAllIntervalNotReadyTime,
+    InboundVoiceRoutedIntervalNotificationTime,
+    InboundVoiceRoutedIntervalOnHoldInboundTalkTime,
+    InboundVoiceRoutedIntervalOnHoldOutboundTalkTime,
+    AllAllAllIntervalStaffTime,
+    AllAllAllIntervalTotalOtherTime,
+    InboundVoiceRoutedIntervalPeriod01,
+    InboundVoiceRoutedIntervalPeriod02,
+    InboundVoiceRoutedIntervalPeriod03,
+    InboundVoiceRoutedIntervalPeriod04,
+    InboundVoiceRoutedIntervalPeriod05,
+    InboundVoiceRoutedIntervalPeriod06,
+    InboundVoiceRoutedIntervalPeriod07,
+    InboundVoiceRoutedIntervalPeriod08,
+    InboundVoiceRoutedIntervalPeriod09,
+    InboundVoiceRoutedInteractionServiceLevelRona,
+    ReportableSkillInd,
+    CASE
+      WHEN SkillClientId=27786 AND SkillParentClientId=27790 AND UtcStartDateTime >= DATETIME('1990-01-01') AND UtcStartDateTime <= DATETIME('9999-12-31') THEN InboundVoiceRoutedInteractionTransferredCount
+  END
+    AS AllInteractionTransferredCountNumeratorClient,
+    CASE
+      WHEN SkillClientId=27786 AND SkillParentClientId=27790 AND UtcStartDateTime >= DATETIME('1990-01-01') AND UtcStartDateTime <= DATETIME('9999-12-31') THEN InboundVoiceRoutedInteractionTransferredCount + OutboundVoiceAutoDialedInteractionTransferredCount + OutboundVoiceManualInteractionTransferredCount
+  END
+    AS AllVoiceTransferredCallsNumeratorClient,
+    AllAllAllInteractionTransferredCount AS AllInteractionTransferredCountNumerator,
+    InboundVoiceRoutedInteractionTransferredCount + OutboundVoiceAutoDialedInteractionTransferredCount + OutboundVoiceManualInteractionTransferredCount AS AllVoiceTransferredCallsNumerator,
+    CASE
+      WHEN SystemTypeId=13 THEN InboundVoiceRoutedInteractionOfferedCount - InboundVoiceRoutedInteractionDequeuedCount
+      WHEN SystemTypeId=9 THEN InboundVoiceRoutedInteractionOfferedCount - InboundVoiceRoutedInteractionDequeuedCount
+    ELSE
+    InboundVoiceRoutedInteractionOfferedCount
+  END
+    AS InboundVoiceRoutedAbandonPercentageDenominator,
+    InboundVoiceRoutedInteractionAbandonedCount AS InboundVoiceRoutedAbandonPercentageNumerator,
+    CASE
+      WHEN SystemTypeId=13 THEN InboundVoiceRoutedInteractionHandledCount
+    ELSE
+    InboundVoiceRoutedInteractionAnsweredCount
+  END
+    AS InboundVoiceRoutedAverageSpeedAnswerSecDenominator,
+    CAST(InboundVoiceRoutedInteractionAnswerWaitTime AS NUMERIC) AS InboundVoiceRoutedAverageSpeedAnswerSecNumerator,
+    CASE
+      WHEN SystemTypeId=37 THEN InboundVoiceRoutedInteractionHandledCount
+      WHEN SystemTypeId=13 THEN InboundVoiceRoutedInteractionHandledCount
+    ELSE
+    InboundVoiceRoutedInteractionAnsweredCount
+  END
+    AS InboundVoiceRoutedInteractionAnsweredCallsNumerator,
+    CASE
+      WHEN SystemTypeId=13 THEN InboundVoiceRoutedInteractionOfferedCount - InboundVoiceRoutedInteractionDequeuedCount
+      WHEN SystemTypeId=9 THEN InboundVoiceRoutedInteractionOfferedCount - InboundVoiceRoutedInteractionDequeuedCount
+    ELSE
+    InboundVoiceRoutedInteractionOfferedCount
+  END
+    AS InboundVoiceRoutedOfferedCallsNumerator,
+    CASE
+      WHEN SystemTypeId=9 THEN InboundVoiceRoutedInteractionOfferedCount - InboundVoiceRoutedInteractionDequeuedCount
+      WHEN SystemTypeId=13 THEN InboundVoiceRoutedInteractionOfferedCount - InboundVoiceRoutedInteractionDequeuedCount
+    ELSE
+    InboundVoiceRoutedInteractionOfferedCount
+  END
+    AS InboundVoiceRoutedServiceLevelCallsPercentageDenominator,
+    InboundVoiceRoutedInteractionInServiceLevelCount AS InboundVoiceRoutedServiceLevelCallsPercentageNumerator,
+    CASE
+      WHEN SystemTypeId=13 THEN OutboundVoiceManualInteractionHandledCount + OutboundVoiceManualInteractionAfterWorkHandledCount
+    ELSE
+    OutboundVoiceManualInteractionHandledCount
+  END
+    AS OutboundVoiceManualAverageAfterWorkTimeSecsDenominator,
+    CAST(OutboundVoiceManualInteractionAfterWorkTime AS NUMERIC) AS OutboundVoiceManualAverageAfterWorkTimeSecsNumerator,
+    CASE
+      WHEN SystemTypeId=13 THEN OutboundVoiceManualInteractionHandledCount + OutboundVoiceManualInteractionAfterWorkHandledCount
+    ELSE
+    OutboundVoiceManualInteractionHandledCount
+  END
+    AS OutboundVoiceManualAverageHandledTimeSecsDenominator,
+    CAST(OutboundVoiceManualInteractionHandledTime AS NUMERIC) AS OutboundVoiceManualAverageHandledTimeSecsNumerator,
+    CASE
+      WHEN SystemTypeId=13 THEN OutboundVoiceManualInteractionHandledCount + OutboundVoiceManualInteractionAfterWorkHandledCount
+    ELSE
+    OutboundVoiceManualInteractionHandledCount
+  END
+    AS OutboundVoiceManualAverageHoldTimeSecsDenominator,
+    CAST(OutboundVoiceManualInteractionHoldTime AS NUMERIC) AS OutboundVoiceManualAverageHoldTimeSecsNumerator,
+    CASE
+      WHEN SystemTypeId=13 THEN OutboundVoiceManualInteractionHandledCount + OutboundVoiceManualInteractionAfterWorkHandledCount
+    ELSE
+    OutboundVoiceManualInteractionHandledCount
+  END
+    AS OutboundVoiceManualAverageTalkTimeSecsDenominator,
+    CAST(OutboundVoiceManualInteractionCommunicationTime AS NUMERIC) AS OutboundVoiceManualAverageTalkTimeSecsNumerator,
+    CASE
+      WHEN SystemTypeId=13 THEN OutboundVoiceManualInteractionHandledCount + OutboundVoiceManualInteractionAfterWorkHandledCount
+    ELSE
+    OutboundVoiceManualInteractionHandledCount
+  END
+    AS OutboundVoiceManualCallsNumerator,
+    LoadDate,
+    InactiveInd,
+    InactiveDate,
+    InactiveReason
+    FROM
+    factQueueInterval fqi)       
+
+ SELECT
+  GENERATE_UUID() AS UniqueId,
+  src.SystemID,
+  MAX(src.SystemCode) AS SystemCode,
+  MAX(src.SystemName) AS SystemName,
+  src.ParentSystemId,
+  MAX(src.ParentSystemCode) AS ParentSystemCode,
+  MAX(src.ParentSystemName) AS ParentSystemName,
+  MAX(src.UtcDate) AS UtcDate,
+  src.UtcStartDateTime,
+  MAX(src.UtcEndDateTime) AS UtcEndDateTime,
+  MAX(src.UtcStartIntervalId) AS UtcStartIntervalId,
+  MAX(src.UtcEndIntervalId) AS UtcEndIntervalId,
+  src.ServiceId,
+  src.SystemServiceCode,
+  MAX(src.ServiceCode) AS ServiceCode,
+  MAX(src.ServiceName) AS ServiceName,
+  MAX(src.ServiceTypeId) AS ServiceTypeId,
+  MAX(src.IntervalLength) AS IntervalLength,
+  MAX(src.ProgramTimeZone) AS ProgramTimeZone,
+  MAX(src.ProgramTimeZoneName) AS ProgramTimeZoneName,
+  MAX(src.LocationTimeZoneOsfName) AS LocationTimeZoneOsfName,
+  MAX(src.LocationTimeZoneName) AS LocationTimeZoneName,
+  MAX(src.SwitchTimeZoneOsfName) AS SwitchTimeZoneOsfName,
+  MAX(src.SwitchTimeZoneName) AS SwitchTimeZoneName,
+  MAX(src.ProgramStartDate) AS ProgramStartDate,
+  MAX(src.ProgramStartDateTime) AS ProgramStartDateTime,
+  MAX(src.LocationStartDate) AS LocationStartDate,
+  MAX(src.LocationStartDateTime) AS LocationStartDateTime,
+  MAX(src.SwitchStartDate) AS SwitchStartDate,
+  MAX(src.SwitchStartDateTime) AS SwitchStartDateTime,
+  MAX(src.SkillProjectId) AS SkillProjectId,
+  MAX(src.SkillProjectCode) AS SkillProjectCode,
+  MAX(src.SkillProjectName) AS SkillProjectName,
+  MAX(src.SkillProgramID) AS SkillProgramID,
+  MAX(src.SkillProgramCode) AS SkillProgramCode,
+  MAX(src.SkillProgramName) AS SkillProgramName,
+  MAX(src.SkillClientId) AS SkillClientId,
+  MAX(src.SkillClientCode) AS SkillClientCode,
+  MAX(src.SkillClientName) AS SkillClientName,
+  MAX(src.SkillParentClientId) AS SkillParentClientId,
+  MAX(src.SkillParentClientCode) AS SkillParentClientCode,
+  MAX(src.SkillParentClientName) AS SkillParentClientName,
+  MAX(src.SystemTypeId) AS SystemTypeId,
+  MAX(src.SystemTypeCode) AS SystemTypeCode,
+  MAX(src.SystemTypeName) AS SystemTypeName,
+  MAX(src.ServiceFunctionID) AS ServiceFunctionID,
+  MAX(src.ServiceFunctionCode) AS ServiceFunctionCode,
+  MAX(src.ServiceFunctionName) AS ServiceFunctionName,
+  MAX(src.ServiceFunctionTypeID) AS ServiceFunctionTypeID,
+  MAX(src.SkillLocationId) AS SkillLocationId,
+  MAX(src.SkillLocationCode) AS SkillLocationCode,
+  MAX(src.SkillLocationName) AS SkillLocationName,
+  MAX(src.ServiceAttributeTypeID) AS ServiceAttributeTypeID,
+  MAX(src.ServiceAttributeValue) AS ServiceAttributeValue,
+  MAX(src.ServiceGroup1Name) AS ServiceGroup1Name,
+  MAX(src.ServiceGroup2Name) AS ServiceGroup2Name,
+  MAX(src.BillableSkillIndicator) AS BillableSkillIndicator,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCount) AS InboundVoiceRoutedInteractionAbandonedCount,
+  SUM(src.InboundChatRoutedInteractionAbandonedCount) AS InboundChatRoutedInteractionAbandonedCount,
+  SUM(src.InboundEmailRoutedInteractionAbandonedCount) AS InboundEmailRoutedInteractionAbandonedCount,
+  SUM(src.OutboundVoiceAutoDialedInteractionAbandonedCount) AS OutboundVoiceAutoDialedInteractionAbandonedCount,
+  SUM(src.OutboundChatAutoDialedInteractionAbandonedCount) AS OutboundChatAutoDialedInteractionAbandonedCount,
+  SUM(src.OutboundEmailManualInteractionAbandonedCount) AS OutboundEmailManualInteractionAbandonedCount,
+  SUM(src.OutboundChatManualInteractionAbandonedCount) AS OutboundChatManualInteractionAbandonedCount,
+  SUM(src.OutboundVoiceManualInteractionAbandonedCount) AS OutboundVoiceManualInteractionAbandonedCount,
+  SUM(src.OutboundEmailAutoDialedInteractionAbandonedCount) AS OutboundEmailAutoDialedInteractionAbandonedCount,
+  SUM(src.InboundSmsRoutedInteractionAbandonedCount) AS InboundSmsRoutedInteractionAbandonedCount,
+  SUM(src.OutboundSmsAutoDialedInteractionAbandonedCount) AS OutboundSmsAutoDialedInteractionAbandonedCount,
+  SUM(src.OutboundSmsManualInteractionAbandonedCount) AS OutboundSmsManualInteractionAbandonedCount,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange1) AS InboundVoiceRoutedInteractionAbandonedCountInRange1,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange10) AS InboundVoiceRoutedInteractionAbandonedCountInRange10,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange2) AS InboundVoiceRoutedInteractionAbandonedCountInRange2,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange3) AS InboundVoiceRoutedInteractionAbandonedCountInRange3,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange4) AS InboundVoiceRoutedInteractionAbandonedCountInRange4,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange5) AS InboundVoiceRoutedInteractionAbandonedCountInRange5,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange6) AS InboundVoiceRoutedInteractionAbandonedCountInRange6,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange7) AS InboundVoiceRoutedInteractionAbandonedCountInRange7,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange8) AS InboundVoiceRoutedInteractionAbandonedCountInRange8,
+  SUM(src.InboundVoiceRoutedInteractionAbandonedCountInRange9) AS InboundVoiceRoutedInteractionAbandonedCountInRange9,
+  SUM(CAST(src.InboundVoiceRoutedInteractionAbandonedInQueueTime AS INT64)) AS InboundVoiceRoutedInteractionAbandonedInQueueTime,
+  SUM(CAST(src.InboundChatRoutedInteractionAbandonedInQueueTime AS INT64)) AS InboundChatRoutedInteractionAbandonedInQueueTime,
+  SUM(CAST(src.OutboundVoiceAutoDialedInteractionAbandonedInQueueTime AS INT64)) AS OutboundVoiceAutoDialedInteractionAbandonedInQueueTime,
+  SUM(CAST(src.OutboundChatAutoDialedInteractionAbandonedInQueueTime AS INT64)) AS OutboundChatAutoDialedInteractionAbandonedInQueueTime,
+  SUM(CAST(src.InboundSmsRoutedInteractionAbandonedInQueueTime AS INT64)) AS InboundSmsRoutedInteractionAbandonedInQueueTime,
+  SUM(CAST(src.InboundVoiceManualInteractionAfterWorkCommunicationTime AS INT64)) AS InboundVoiceManualInteractionAfterWorkCommunicationTime,
+  SUM(CAST(src.OutboundVoiceManualInteractionAfterWorkCommunicationTime AS INT64)) AS OutboundVoiceManualInteractionAfterWorkCommunicationTime,
+  SUM(CAST(src.InboundVoiceManualInteractionAfterWorkHandledCount AS INT64)) AS InboundVoiceManualInteractionAfterWorkHandledCount,
+  SUM(src.OutboundVoiceManualInteractionAfterWorkHandledCount) AS OutboundVoiceManualInteractionAfterWorkHandledCount,
+  SUM(CAST(src.InboundVoiceRoutedInteractionAfterWorkTime AS INT64)) AS InboundVoiceRoutedInteractionAfterWorkTime,
+  SUM(CAST(src.OutboundVoiceManualInteractionAfterWorkTime AS INT64)) AS OutboundVoiceManualInteractionAfterWorkTime,
+  SUM(CAST(src.OutboundVoiceAutoDialedInteractionAfterWorkTime AS INT64)) AS OutboundVoiceAutoDialedInteractionAfterWorkTime,
+  SUM(CAST(src.OutboundVoiceResAdInteractionAfterWorkTime AS INT64)) AS OutboundVoiceResAdInteractionAfterWorkTime,
+  SUM(CAST(src.InboundChatRoutedInteractionAfterWorkTime AS INT64)) AS InboundChatRoutedInteractionAfterWorkTime,
+  SUM(src.OutboundChatManualInteractionAfterWorkTime) AS OutboundChatManualInteractionAfterWorkTime,
+  SUM(src.OutboundChatAutoDialedInteractionAfterWorkTime) AS OutboundChatAutoDialedInteractionAfterWorkTime,
+  SUM(src.InboundEmailRoutedInteractionAfterWorkTime) AS InboundEmailRoutedInteractionAfterWorkTime,
+  SUM(src.OutboundEmailAutoDialedInteractionAfterWorkTime) AS OutboundEmailAutoDialedInteractionAfterWorkTime,
+  SUM(src.InboundSmsRoutedInteractionAfterWorkTime) AS InboundSmsRoutedInteractionAfterWorkTime,
+  SUM(src.OutboundSmsManualInteractionAfterWorkTime) AS OutboundSmsManualInteractionAfterWorkTime,
+  SUM(src.OutboundSmsAutoDialedInteractionAfterWorkTime) AS OutboundSmsAutoDialedInteractionAfterWorkTime,
+  SUM(src.InboundVoiceRoutedInteractionAnswerWaitTime) AS InboundVoiceRoutedInteractionAnswerWaitTime,
+  SUM(src.InboundChatRoutedInteractionAnswerWaitTime) AS InboundChatRoutedInteractionAnswerWaitTime,
+  SUM(src.InboundEmailRoutedInteractionAnswerWaitTime) AS InboundEmailRoutedInteractionAnswerWaitTime,
+  SUM(src.OutboundVoiceAutoDialedInteractionAnswerWaitTime) AS OutboundVoiceAutoDialedInteractionAnswerWaitTime,
+  SUM(src.OutboundChatAutoDialedInteractionAnswerWaitTime) AS OutboundChatAutoDialedInteractionAnswerWaitTime,
+  SUM(src.InboundSmsRoutedInteractionAnswerWaitTime) AS InboundSmsRoutedInteractionAnswerWaitTime,
+  SUM(src.InboundVoiceRoutedInteractionAnsweredCount) AS InboundVoiceRoutedInteractionAnsweredCount,
+  SUM(src.InboundChatRoutedInteractionAnsweredCount) AS InboundChatRoutedInteractionAnsweredCount,
+  SUM(src.InboundSmsRoutedInteractionAnsweredCount) AS InboundSmsRoutedInteractionAnsweredCount,
+  SUM(src.InboundVoiceRoutedInteractionCommunicationTime) AS InboundVoiceRoutedInteractionCommunicationTime,
+  SUM(src.InboundVoiceExtensionInteractionCommunicationTime) AS InboundVoiceExtensionInteractionCommunicationTime,
+  SUM(src.OutboundVoiceManualInteractionCommunicationTime) AS OutboundVoiceManualInteractionCommunicationTime,
+  SUM(src.OutboundVoiceAutoDialedInteractionCommunicationTime) AS OutboundVoiceAutoDialedInteractionCommunicationTime,
+  SUM(src.InboundVoiceInternalInteractionCommunicationTime) AS InboundVoiceInternalInteractionCommunicationTime,
+  SUM(src.OutboundVoiceInternalInteractionCommunicationTime) AS OutboundVoiceInternalInteractionCommunicationTime,
+  SUM(src.OutboundVoiceResAdInteractionCommunicationTime) AS OutboundVoiceResAdInteractionCommunicationTime,
+  SUM(src.InboundChatRoutedInteractionCommunicationTime) AS InboundChatRoutedInteractionCommunicationTime,
+  SUM(src.OutboundChatManualInteractionCommunicationTime) AS OutboundChatManualInteractionCommunicationTime,
+  SUM(src.OutboundChatAutoDialedInteractionCommunicationTime) AS OutboundChatAutoDialedInteractionCommunicationTime,
+  SUM(src.InboundEmailRoutedInteractionCommunicationTime) AS InboundEmailRoutedInteractionCommunicationTime,
+  SUM(src.OutboundEmailManualInteractionCommunicationTime) AS OutboundEmailManualInteractionCommunicationTime,
+  SUM(src.OutboundEmailAutoDialedInteractionCommunicationTime) AS OutboundEmailAutoDialedInteractionCommunicationTime,
+  SUM(src.InboundSmsRoutedInteractionCommunicationTime) AS InboundSmsRoutedInteractionCommunicationTime,
+  SUM(src.OutboundSmsManualInteractionCommunicationTime) AS OutboundSmsManualInteractionCommunicationTime,
+  SUM(src.OutboundSmsAutoDialedInteractionCommunicationTime) AS OutboundSmsAutoDialedInteractionCommunicationTime,
+  SUM(src.AllAllAllInteractionConferencedCount) AS AllAllAllInteractionConferencedCount,
+  SUM(src.InboundVoiceRoutedInteractionDequeuedCount) AS InboundVoiceRoutedInteractionDequeuedCount,
+  SUM(src.InboundVoiceRoutedInteractionDequeuedTime) AS InboundVoiceRoutedInteractionDequeuedTime,
+  SUM(src.InboundVoiceRoutedInteractionDisconnectedCount) AS InboundVoiceRoutedInteractionDisconnectedCount,
+  SUM(src.OutboundVoiceManualInteractionDisconnectedCount) AS OutboundVoiceManualInteractionDisconnectedCount,
+  SUM(src.InboundChatRoutedInteractionDisconnectedCount) AS InboundChatRoutedInteractionDisconnectedCount,
+  SUM(src.InboundSmsRoutedInteractionDisconnectedCount) AS InboundSmsRoutedInteractionDisconnectedCount,
+  SUM(src.OutboundVoiceResAdInteractionDisconnectedCount) AS OutboundVoiceResAdInteractionDisconnectedCount,
+  SUM(src.InboundVoiceRoutedInteractionDisconnectedTime) AS InboundVoiceRoutedInteractionDisconnectedTime,
+  SUM(src.OutboundVoiceManualInteractionDisconnectedTime) AS OutboundVoiceManualInteractionDisconnectedTime,
+  SUM(src.InboundChatRoutedInteractionDisconnectedTime) AS InboundChatRoutedInteractionDisconnectedTime,
+  SUM(src.InboundSmsRoutedInteractionDisconnectedTime) AS InboundSmsRoutedInteractionDisconnectedTime,
+  SUM(src.OutboundVoiceResAdInteractionDisconnectedTime) AS OutboundVoiceResAdInteractionDisconnectedTime,
+  SUM(src.InboundVoiceRoutedInteractionHandledCount) AS InboundVoiceRoutedInteractionHandledCount,
+  SUM(src.InboundVoiceExtensionInteractionHandledCount) AS InboundVoiceExtensionInteractionHandledCount,
+  SUM(src.OutboundVoiceManualInteractionHandledCount) AS OutboundVoiceManualInteractionHandledCount,
+  SUM(src.OutboundVoiceAutoDialedInteractionHandledCount) AS OutboundVoiceAutoDialedInteractionHandledCount,
+  SUM(src.InboundVoiceInternalInteractionHandledCount) AS InboundVoiceInternalInteractionHandledCount,
+  SUM(src.OutboundVoiceInternalInteractionHandledCount) AS OutboundVoiceInternalInteractionHandledCount,
+  SUM(src.OutboundVoiceResAdInteractionHandledCount) AS OutboundVoiceResAdInteractionHandledCount,
+  SUM(src.InboundChatRoutedInteractionHandledCount) AS InboundChatRoutedInteractionHandledCount,
+  SUM(src.InboundEmailRoutedInteractionHandledCount) AS InboundEmailRoutedInteractionHandledCount,
+  SUM(src.OutboundChatManualInteractionHandledCount) AS OutboundChatManualInteractionHandledCount,
+  SUM(src.OutboundEmailManualInteractionHandledCount) AS OutboundEmailManualInteractionHandledCount,
+  SUM(src.OutboundChatAutoDialedInteractionHandledCount) AS OutboundChatAutoDialedInteractionHandledCount,
+  SUM(src.OutboundEmailAutoDialedInteractionHandledCount) AS OutboundEmailAutoDialedInteractionHandledCount,
+  SUM(src.InboundSmsRoutedInteractionHandledCount) AS InboundSmsRoutedInteractionHandledCount,
+  SUM(src.OutboundSmsManualInteractionHandledCount) AS OutboundSmsManualInteractionHandledCount,
+  SUM(src.OutboundSmsAutoDialedInteractionHandledCount) AS OutboundSmsAutoDialedInteractionHandledCount,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange1) AS InboundVoiceRoutedInteractionHandledCountInRange1,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange10) AS InboundVoiceRoutedInteractionHandledCountInRange10,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange2) AS InboundVoiceRoutedInteractionHandledCountInRange2,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange3) AS InboundVoiceRoutedInteractionHandledCountInRange3,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange4) AS InboundVoiceRoutedInteractionHandledCountInRange4,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange5) AS InboundVoiceRoutedInteractionHandledCountInRange5,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange6) AS InboundVoiceRoutedInteractionHandledCountInRange6,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange7) AS InboundVoiceRoutedInteractionHandledCountInRange7,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange8) AS InboundVoiceRoutedInteractionHandledCountInRange8,
+  SUM(src.InboundVoiceRoutedInteractionHandledCountInRange9) AS InboundVoiceRoutedInteractionHandledCountInRange9,
+  SUM(src.InboundVoiceRoutedInteractionHandledTime) AS InboundVoiceRoutedInteractionHandledTime,
+  SUM(src.InboundVoiceExtensionInteractionHandledTime) AS InboundVoiceExtensionInteractionHandledTime,
+  SUM(src.OutboundVoiceManualInteractionHandledTime) AS OutboundVoiceManualInteractionHandledTime,
+  SUM(src.OutboundVoiceAutoDialedInteractionHandledTime) AS OutboundVoiceAutoDialedInteractionHandledTime,
+  SUM(src.InboundVoiceInternalInteractionHandledTime) AS InboundVoiceInternalInteractionHandledTime,
+  SUM(src.OutboundVoiceInternalInteractionHandledTime) AS OutboundVoiceInternalInteractionHandledTime,
+  SUM(src.OutboundVoiceResAdInteractionHandledTime) AS OutboundVoiceResAdInteractionHandledTime,
+  SUM(src.InboundChatRoutedInteractionHandledTime) AS InboundChatRoutedInteractionHandledTime,
+  SUM(src.OutboundChatManualInteractionHandledTime) AS OutboundChatManualInteractionHandledTime,
+  SUM(src.OutboundChatAutoDialedInteractionHandledTime) AS OutboundChatAutoDialedInteractionHandledTime,
+  SUM(src.InboundEmailRoutedInteractionHandledTime) AS InboundEmailRoutedInteractionHandledTime,
+  SUM(src.OutboundEmailManualInteractionHandledTime) AS OutboundEmailManualInteractionHandledTime,
+  SUM(src.OutboundEmailAutoDialedInteractionHandledTime) AS OutboundEmailAutoDialedInteractionHandledTime,
+  SUM(src.InboundSmsRoutedInteractionHandledTime) AS InboundSmsRoutedInteractionHandledTime,
+  SUM(src.OutboundSmsManualInteractionHandledTime) AS OutboundSmsManualInteractionHandledTime,
+  SUM(src.OutboundSmsAutoDialedInteractionHandledTime) AS OutboundSmsAutoDialedInteractionHandledTime,
+  SUM(src.InboundVoiceRoutedInteractionHeldAbandonedCount) AS InboundVoiceRoutedInteractionHeldAbandonedCount,
+  SUM(src.InboundVoiceRoutedInteractionHeldCount) AS InboundVoiceRoutedInteractionHeldCount,
+  SUM(src.OutboundVoiceManualInteractionHeldCount) AS OutboundVoiceManualInteractionHeldCount,
+  SUM(src.OutboundVoiceAutoDialedInteractionHeldCount) AS OutboundVoiceAutoDialedInteractionHeldCount,
+  SUM(src.InboundVoiceInternalInteractionHeldCount) AS InboundVoiceInternalInteractionHeldCount,
+  SUM(src.OutboundVoiceResAdInteractionHeldCount) AS OutboundVoiceResAdInteractionHeldCount,
+  SUM(src.InboundChatRoutedInteractionHeldCount) AS InboundChatRoutedInteractionHeldCount,
+  SUM(src.OutboundChatManualInteractionHeldCount) AS OutboundChatManualInteractionHeldCount,
+  SUM(src.OutboundChatAutoDialedInteractionHeldCount) AS OutboundChatAutoDialedInteractionHeldCount,
+  SUM(src.InboundEmailRoutedInteractionHeldCount) AS InboundEmailRoutedInteractionHeldCount,
+  SUM(src.OutboundEmailManualInteractionHeldCount) AS OutboundEmailManualInteractionHeldCount,
+  SUM(src.OutboundEmailAutoDialedInteractionHeldCount) AS OutboundEmailAutoDialedInteractionHeldCount,
+  SUM(src.InboundSmsRoutedInteractionHeldCount) AS InboundSmsRoutedInteractionHeldCount,
+  SUM(src.OutboundSmsManualInteractionHeldCount) AS OutboundSmsManualInteractionHeldCount,
+  SUM(src.OutboundSmsAutoDialedInteractionHeldCount) AS OutboundSmsAutoDialedInteractionHeldCount,
+  SUM(src.InboundVoiceRoutedInteractionHoldTime) AS InboundVoiceRoutedInteractionHoldTime,
+  SUM(src.OutboundVoiceManualInteractionHoldTime) AS OutboundVoiceManualInteractionHoldTime,
+  SUM(src.OutboundVoiceAutoDialedInteractionHoldTime) AS OutboundVoiceAutoDialedInteractionHoldTime,
+  SUM(src.InboundVoiceInternalInteractionHoldTime) AS InboundVoiceInternalInteractionHoldTime,
+  SUM(src.OutboundVoiceResAdInteractionHoldTime) AS OutboundVoiceResAdInteractionHoldTime,
+  SUM(src.InboundChatRoutedInteractionHoldTime) AS InboundChatRoutedInteractionHoldTime,
+  SUM(src.OutboundChatManualInteractionHoldTime) AS OutboundChatManualInteractionHoldTime,
+  SUM(src.OutboundChatAutoDialedInteractionHoldTime) AS OutboundChatAutoDialedInteractionHoldTime,
+  SUM(src.InboundEmailRoutedInteractionHoldTime) AS InboundEmailRoutedInteractionHoldTime,
+  SUM(src.OutboundEmailManualInteractionHoldTime) AS OutboundEmailManualInteractionHoldTime,
+  SUM(src.InboundVoiceRoutedInteractionInFlowCount) AS InboundVoiceRoutedInteractionInFlowCount,
+  SUM(src.OutboundEmailAutoDialedInteractionHoldTime) AS OutboundEmailAutoDialedInteractionHoldTime,
+  SUM(src.InboundSmsRoutedInteractionHoldTime) AS InboundSmsRoutedInteractionHoldTime,
+  SUM(src.OutboundSmsManualInteractionHoldTime) AS OutboundSmsManualInteractionHoldTime,
+  SUM(src.OutboundSmsAutoDialedInteractionHoldTime) AS OutboundSmsAutoDialedInteractionHoldTime,
+  SUM(src.InboundVoiceRoutedInteractionInServiceLevelCount) AS InboundVoiceRoutedInteractionInServiceLevelCount,
+  SUM(src.InboundChatRoutedInteractionInServiceLevelCount) AS InboundChatRoutedInteractionInServiceLevelCount,
+  SUM(src.InboundEmailRoutedInteractionInServiceLevelCount) AS InboundEmailRoutedInteractionInServiceLevelCount,
+  SUM(src.InboundSmsRoutedInteractionInServiceLevelCount) AS InboundSmsRoutedInteractionInServiceLevelCount,
+  SUM(src.InboundVoiceRoutedInteractionInterFlowCount) AS InboundVoiceRoutedInteractionInterFlowCount,
+  SUM(src.InboundVoiceRoutedInteractionMaxInQueueCount) AS InboundVoiceRoutedInteractionMaxInQueueCount,
+  SUM(src.InboundVoiceRoutedInteractionMaxWaitTime) AS InboundVoiceRoutedInteractionMaxWaitTime,
+  SUM(src.InboundChatRoutedInteractionMaxWaitTime) AS InboundChatRoutedInteractionMaxWaitTime,
+  SUM(src.InboundSmsRoutedInteractionMaxWaitTime) AS InboundSmsRoutedInteractionMaxWaitTime,
+  SUM(src.InboundVoiceRoutedInteractionNotificationAbandonedCount) AS InboundVoiceRoutedInteractionNotificationAbandonedCount,
+  SUM(src.InboundVoiceRoutedInteractionNotificationCount) AS InboundVoiceRoutedInteractionNotificationCount,
+  SUM(src.InboundChatRoutedInteractionNotificationCount) AS InboundChatRoutedInteractionNotificationCount,
+  SUM(src.InboundSmsRoutedInteractionNotificationCount) AS InboundSmsRoutedInteractionNotificationCount,
+  SUM(src.InboundVoiceRoutedInteractionNotificationTime) AS InboundVoiceRoutedInteractionNotificationTime,
+  SUM(src.InboundChatRoutedInteractionNotificationTime) AS InboundChatRoutedInteractionNotificationTime,
+  SUM(src.OutboundVoiceManualInteractionNotificationTime) AS OutboundVoiceManualInteractionNotificationTime,
+  SUM(src.OutboundChatManualInteractionNotificationTime) AS OutboundChatManualInteractionNotificationTime,
+  SUM(src.InboundSmsRoutedInteractionNotificationTime) AS InboundSmsRoutedInteractionNotificationTime,
+  SUM(src.InboundVoiceRoutedInteractionOfferedCount) AS InboundVoiceRoutedInteractionOfferedCount,
+  SUM(src.InboundChatRoutedInteractionOfferedCount) AS InboundChatRoutedInteractionOfferedCount,
+  SUM(src.InboundEmailRoutedInteractionOfferedCount) AS InboundEmailRoutedInteractionOfferedCount,
+  SUM(src.OutboundVoiceManualInteractionOfferedCount) AS OutboundVoiceManualInteractionOfferedCount,
+  SUM(src.OutboundChatManualInteractionOfferedCount) AS OutboundChatManualInteractionOfferedCount,
+  SUM(src.OutboundVoiceAutoDialedInteractionOfferedCount) AS OutboundVoiceAutoDialedInteractionOfferedCount,
+  SUM(src.OutboundChatAutoDialedInteractionOfferedCount) AS OutboundChatAutoDialedInteractionOfferedCount,
+  SUM(src.OutboundEmailManualInteractionOfferedCount) AS OutboundEmailManualInteractionOfferedCount,
+  SUM(src.OutboundEmailAutoDialedInteractionOfferedCount) AS OutboundEmailAutoDialedInteractionOfferedCount,
+  SUM(src.InboundSmsRoutedInteractionOfferedCount) AS InboundSmsRoutedInteractionOfferedCount,
+  SUM(src.OutboundSmsManualInteractionOfferedCount) AS OutboundSmsManualInteractionOfferedCount,
+  SUM(src.OutboundSmsAutoDialedInteractionOfferedCount) AS OutboundSmsAutoDialedInteractionOfferedCount,
+  SUM(src.InboundVoiceRoutedInteractionOutFlowCount) AS InboundVoiceRoutedInteractionOutFlowCount,
+  SUM(src.InboundVoiceRoutedInteractionOutFlowTime) AS InboundVoiceRoutedInteractionOutFlowTime,
+  SUM(src.InboundVoiceRoutedInteractionPhantomAbandonedCount) AS InboundVoiceRoutedInteractionPhantomAbandonedCount,
+  SUM(src.InboundVoiceRoutedInteractionRedirectedCount) AS InboundVoiceRoutedInteractionRedirectedCount,
+  SUM(src.InboundVoiceRoutedInteractionRedirectedTime) AS InboundVoiceRoutedInteractionRedirectedTime,
+  SUM(src.InboundVoiceRoutedInteractionServiceLevelAbandonedCount) AS InboundVoiceRoutedInteractionServiceLevelAbandonedCount,
+  SUM(src.InboundChatRoutedInteractionServiceLevelAbandonedCount) AS InboundChatRoutedInteractionServiceLevelAbandonedCount,
+  SUM(src.InboundVoiceRoutedInteractionServiceLevelTime) AS InboundVoiceRoutedInteractionServiceLevelTime,
+  SUM(src.InboundChatRoutedInteractionServiceLevelTime) AS InboundChatRoutedInteractionServiceLevelTime,
+  SUM(src.InboundSmsRoutedInteractionServiceLevelTime) AS InboundSmsRoutedInteractionServiceLevelTime,
+  SUM(src.InboundVoiceRoutedInteractionSystemBusyErrorCount) AS InboundVoiceRoutedInteractionSystemBusyErrorCount,
+  SUM(src.OutboundVoiceManualInteractionSystemBusyErrorCount) AS OutboundVoiceManualInteractionSystemBusyErrorCount,
+  SUM(src.InboundChatRoutedInteractionSystemBusyErrorCount) AS InboundChatRoutedInteractionSystemBusyErrorCount,
+  SUM(src.OutboundVoiceResAdInteractionSystemBusyErrorCount) AS OutboundVoiceResAdInteractionSystemBusyErrorCount,
+  SUM(src.InboundSmsRoutedInteractionSystemBusyErrorCount) AS InboundSmsRoutedInteractionSystemBusyErrorCount,
+  SUM(src.InboundVoiceRoutedInteractionSystemBusyErrorTime) AS InboundVoiceRoutedInteractionSystemBusyErrorTime,
+  SUM(src.OutboundVoiceManualInteractionSystemBusyErrorTime) AS OutboundVoiceManualInteractionSystemBusyErrorTime,
+  SUM(src.InboundChatRoutedInteractionSystemBusyErrorTime) AS InboundChatRoutedInteractionSystemBusyErrorTime,
+  SUM(src.OutboundVoiceResAdInteractionSystemBusyErrorTime) AS OutboundVoiceResAdInteractionSystemBusyErrorTime,
+  SUM(src.InboundSmsRoutedInteractionSystemBusyErrorTime) AS InboundSmsRoutedInteractionSystemBusyErrorTime,
+  SUM(src.AllAllAllInteractionTransferredCount) AS AllAllAllInteractionTransferredCount,
+  SUM(src.InboundVoiceRoutedInteractionTransferredCount) AS InboundVoiceRoutedInteractionTransferredCount,
+  SUM(src.InboundChatRoutedInteractionTransferredCount) AS InboundChatRoutedInteractionTransferredCount,
+  SUM(src.InboundEmailRoutedInteractionTransferredCount) AS InboundEmailRoutedInteractionTransferredCount,
+  SUM(src.OutboundVoiceAutoDialedInteractionTransferredCount) AS OutboundVoiceAutoDialedInteractionTransferredCount,
+  SUM(src.OutboundChatAutoDialedInteractionTransferredCount) AS OutboundChatAutoDialedInteractionTransferredCount,
+  SUM(src.OutboundEmailAutoDialedInteractionTransferredCount) AS OutboundEmailAutoDialedInteractionTransferredCount,
+  SUM(src.OutboundVoiceManualInteractionTransferredCount) AS OutboundVoiceManualInteractionTransferredCount,
+  SUM(src.OutboundChatManualInteractionTransferredCount) AS OutboundChatManualInteractionTransferredCount,
+  SUM(src.OutboundEmailManualInteractionTransferredCount) AS OutboundEmailManualInteractionTransferredCount,
+  SUM(src.InboundSmsRoutedInteractionTransferredCount) AS InboundSmsRoutedInteractionTransferredCount,
+  SUM(src.OutboundSmsAutoDialedInteractionTransferredCount) AS OutboundSmsAutoDialedInteractionTransferredCount,
+  SUM(src.OutboundSmsManualInteractionTransferredCount) AS OutboundSmsManualInteractionTransferredCount,
+  SUM(src.OutboundVoiceManualInteractionWhileBusyCount) AS OutboundVoiceManualInteractionWhileBusyCount,
+  SUM(src.InboundVoiceManualIntervalAfterWorkCommunicationTime) AS InboundVoiceManualIntervalAfterWorkCommunicationTime,
+  SUM(src.OutboundVoiceManualIntervalAfterWorkCommunicationTime) AS OutboundVoiceManualIntervalAfterWorkCommunicationTime,
+  SUM(src.AllAllAllIntervalAfterWorkTime) AS AllAllAllIntervalAfterWorkTime,
+  SUM(src.AllAllAllIntervalAvailableTime) AS AllAllAllIntervalAvailableTime,
+  SUM(src.InboundVoiceRoutedIntervalCommunicationTime) AS InboundVoiceRoutedIntervalCommunicationTime,
+  SUM(src.InboundVoiceExtensionIntervalCommunicationTime) AS InboundVoiceExtensionIntervalCommunicationTime,
+  SUM(src.OutboundVoiceManualIntervalCommunicationTime) AS OutboundVoiceManualIntervalCommunicationTime,
+  SUM(src.OutboundVoiceAutoDialedIntervalCommunicationTime) AS OutboundVoiceAutoDialedIntervalCommunicationTime,
+  SUM(src.OutboundVoiceResAdIntervalCommunicationTime) AS OutboundVoiceResAdIntervalCommunicationTime,
+  SUM(src.InboundChatRoutedIntervalCommunicationTime) AS InboundChatRoutedIntervalCommunicationTime,
+  SUM(src.InboundEmailRoutedIntervalCommunicationTime) AS InboundEmailRoutedIntervalCommunicationTime,
+  SUM(src.OutboundChatAutoDialedIntervalCommunicationTime) AS OutboundChatAutoDialedIntervalCommunicationTime,
+  SUM(src.InboundVoiceRoutedIntervalHoldTime) AS InboundVoiceRoutedIntervalHoldTime,
+  SUM(src.AllAllAllIntervalHoldTime) AS AllAllAllIntervalHoldTime,
+  SUM(src.AllAllAllIntervalNotReadyTime) AS AllAllAllIntervalNotReadyTime,
+  SUM(src.InboundVoiceRoutedIntervalNotificationTime) AS InboundVoiceRoutedIntervalNotificationTime,
+  SUM(src.InboundVoiceRoutedIntervalOnHoldInboundTalkTime) AS InboundVoiceRoutedIntervalOnHoldInboundTalkTime,
+  SUM(src.InboundVoiceRoutedIntervalOnHoldOutboundTalkTime) AS InboundVoiceRoutedIntervalOnHoldOutboundTalkTime,
+  SUM(src.AllAllAllIntervalStaffTime) AS AllAllAllIntervalStaffTime,
+  SUM(src.AllAllAllIntervalTotalOtherTime) AS AllAllAllIntervalTotalOtherTime,
+  SUM(src.InboundVoiceRoutedIntervalPeriod01) AS InboundVoiceRoutedIntervalPeriod01,
+  SUM(src.InboundVoiceRoutedIntervalPeriod02) AS InboundVoiceRoutedIntervalPeriod02,
+  SUM(src.InboundVoiceRoutedIntervalPeriod03) AS InboundVoiceRoutedIntervalPeriod03,
+  SUM(src.InboundVoiceRoutedIntervalPeriod04) AS InboundVoiceRoutedIntervalPeriod04,
+  SUM(src.InboundVoiceRoutedIntervalPeriod05) AS InboundVoiceRoutedIntervalPeriod05,
+  SUM(src.InboundVoiceRoutedIntervalPeriod06) AS InboundVoiceRoutedIntervalPeriod06,
+  SUM(src.InboundVoiceRoutedIntervalPeriod07) AS InboundVoiceRoutedIntervalPeriod07,
+  SUM(src.InboundVoiceRoutedIntervalPeriod08) AS InboundVoiceRoutedIntervalPeriod08,
+  SUM(src.InboundVoiceRoutedIntervalPeriod09) AS InboundVoiceRoutedIntervalPeriod09,
+  SUM(src.InboundVoiceRoutedInteractionServiceLevelRona) AS InboundVoiceRoutedInteractionServiceLevelRona,
+  MAX(src.ReportableSkillInd) AS ReportableSkillInd,
+  SUM(src.AllInteractionTransferredCountNumerator) AS AllInteractionTransferredCountNumerator,
+  SUM(src.AllVoiceTransferredCallsNumerator)AS AllVoiceTransferredCallsNumerator,
+  SUM(src.InboundVoiceRoutedAbandonPercentageDenominator) AS InboundVoiceRoutedAbandonPercentageDenominator,
+  SUM(src.InboundVoiceRoutedAbandonPercentageNumerator) AS InboundVoiceRoutedAbandonPercentageNumerator,
+  SUM(src.InboundVoiceRoutedAverageSpeedAnswerSecDenominator) AS InboundVoiceRoutedAverageSpeedAnswerSecDenominator ,
+  SUM(src.InboundVoiceRoutedAverageSpeedAnswerSecNumerator) AS InboundVoiceRoutedAverageSpeedAnswerSecNumerator,
+  SUM(src.InboundVoiceRoutedInteractionAnsweredCallsNumerator) AS InboundVoiceRoutedInteractionAnsweredCallsNumerator,
+  SUM(src.InboundVoiceRoutedOfferedCallsNumerator) AS InboundVoiceRoutedOfferedCallsNumerator,
+  SUM(src.InboundVoiceRoutedServiceLevelCallsPercentageDenominator) AS InboundVoiceRoutedServiceLevelCallsPercentageDenominator,
+  SUM(src.InboundVoiceRoutedServiceLevelCallsPercentageNumerator) AS InboundVoiceRoutedServiceLevelCallsPercentageNumerator,
+  SUM(src.OutboundVoiceManualAverageAfterWorkTimeSecsDenominator) AS OutboundVoiceManualAverageAfterWorkTimeSecsDenominator,
+  SUM(src.OutboundVoiceManualAverageAfterWorkTimeSecsNumerator) AS OutboundVoiceManualAverageAfterWorkTimeSecsNumerator,
+  SUM(src.OutboundVoiceManualAverageHandledTimeSecsDenominator) AS OutboundVoiceManualAverageHandledTimeSecsDenominator,
+  SUM(src.OutboundVoiceManualAverageHandledTimeSecsNumerator) AS OutboundVoiceManualAverageHandledTimeSecsNumerator,
+  SUM(src.OutboundVoiceManualAverageHoldTimeSecsDenominator) AS OutboundVoiceManualAverageHoldTimeSecsDenominator,
+  SUM(src.OutboundVoiceManualAverageHoldTimeSecsNumerator) AS OutboundVoiceManualAverageHoldTimeSecsNumerator,
+  SUM(src.OutboundVoiceManualAverageTalkTimeSecsDenominator) AS OutboundVoiceManualAverageTalkTimeSecsDenominator,
+  SUM(src.OutboundVoiceManualAverageTalkTimeSecsNumerator) AS OutboundVoiceManualAverageTalkTimeSecsNumerator,
+  SUM(src.OutboundVoiceManualCallsNumerator) AS OutboundVoiceManualCallsNumerator,
+  SUM(COALESCE(AllInteractionTransferredCountNumeratorClient, AllInteractionTransferredCountNumerator)) AS AllInteractionTransferredCountNumeratorClient,
+  SUM(COALESCE(AllVoiceTransferredCallsNumeratorClient, AllVoiceTransferredCallsNumerator)) AS AllVoiceTransferredCallsNumeratorClient,
+  SESSION_USER() AS LoadBy,
+  CURRENT_TIMESTAMP() AS LoadDate,
+  'Dataform' AS LoadProcess,
+  SESSION_USER() AS CreateBy,
+  CURRENT_TIMESTAMP() AS CreateDate,
+  'Dataform' AS CreateProcess,
+  SESSION_USER() AS UpdateBy,
+  CURRENT_TIMESTAMP() AS UpdateDate,
+  'Dataform' AS UpdateProcess,
+  MAX(src.InactiveInd) AS InactiveInd,
+  MAX(src.InactiveDate) AS InactiveDate,
+  MAX(src.InactiveReason) AS InactiveReason
+FROM
+  metric_calculations_cte src
+GROUP BY
+  src.SystemID,
+  src.ParentSystemId,
+  src.UtcStartDateTime,
+  src.ServiceId,
+  src.SystemServiceCode 
+ 

@@ -1,0 +1,208 @@
+config {
+    type: "table",
+    schema: "Edw",
+    tags: ["Touch-factAgentInterval"]
+}
+
+WITH
+  cteSource AS (
+  SELECT
+    'PureCloud-AgentRoutingStatus' AS Srce,
+    ParentSystemId,
+    SystemId,
+    Userid,
+    1 AS TableRank,
+    StartTime,
+    EndTime,
+    RoutingStatus AS Status,
+    CAST ('Unknown' AS String) AS OrganizationPresenceId
+  FROM
+    ${ref("PureCloud-AgentRoutingStatus")}
+  WHERE
+    InactiveInd = FALSE
+    AND RoutingStatus IN ('IDLE')
+  UNION ALL
+  SELECT
+    'PureCloud-AgentPrimaryPresence' AS Srce,
+    pp.ParentSystemId,
+    pp.SystemId,
+    pp.Userid,
+    2 AS TableRank,
+    pp.StartTime,
+    pp.EndTime,
+    pp.SystemPresence AS Status,
+    COALESCE(pd.LanguageLabels_en_US, 'Unknown') OrganizationPresenceId
+  FROM
+    ${ref("PureCloud-AgentPrimaryPresence_BKP_20_feb")} pp
+  LEFT JOIN
+    `EdwOds.PureCloud-PresenceDefinitions` pd
+  ON
+    pp.ParentSystemId = pd.ParentSystemId
+    AND pp.SystemId = pd.SystemId
+    AND pp.OrganizationPresenceId = pd.Id
+    AND pd.InactiveInd = FALSE
+  WHERE
+    pp.InactiveInd = FALSE
+    AND NOT EXISTS (
+    SELECT
+      'x'
+    FROM
+      ${ref("PureCloud-AgentRoutingStatus")} rs
+      -- Excluding PrimaryPresence punch submerged into RoutingStatus
+    WHERE
+      rs.InactiveInd = FALSE
+      AND rs.ParentSystemId = pp.ParentSystemId
+      AND rs.SystemId = pp.SystemId
+      AND rs.RoutingStatus IN ('IDLE')
+      AND rs.UserId = pp.UserId
+      AND ( TIMESTAMP_TRUNC(rs.StartTime, SECOND) <= TIMESTAMP_TRUNC(pp.StartTime, SECOND)
+        AND TIMESTAMP_TRUNC(rs.EndTime, SECOND) >= TIMESTAMP_TRUNC(pp.EndTime, SECOND) ) )
+  UNION ALL
+  SELECT
+    'PureCloud-AgentPrimaryPresence_BKP_20_feb' AS Srce,
+    pp.ParentSystemId,
+    pp.SystemId,
+    pp.Userid,
+    2 AS TableRank,
+    rs.EndTime AS StartTime,
+    pp.EndTime AS EndTime,
+    pp.SystemPresence AS Status,
+    COALESCE(pd.LanguageLabels_en_US, 'Unknown') OrganizationPresenceId
+  FROM
+    ${ref("PureCloud-AgentPrimaryPresence_BKP_20_feb")} pp
+  LEFT JOIN
+    `EdwOds.PureCloud-PresenceDefinitions` pd
+  ON
+    pp.ParentSystemId = pd.ParentSystemId
+    AND pp.SystemId = pd.SystemId
+    AND pp.OrganizationPresenceId = pd.Id
+    AND IFNULL(pd.InactiveInd,FALSE) = FALSE
+  JOIN
+    ${ref("PureCloud-AgentRoutingStatus")} rs
+  ON
+    rs.InactiveInd = FALSE
+    AND rs.RoutingStatus IN ('IDLE')
+    AND pp.UserId = rs.UserId AND( pp.StartTime <= rs.StartTime
+      AND pp.EndTime >= rs.EndTime)
+      -- for RS punch merges into PP
+  WHERE
+    pp.InactiveInd = FALSE ),
+  cteStage1 AS (
+  -- Adjust StartTime and EndTime
+  SELECT
+    *,
+  IF
+    (TableRank > PrevTableRank, GREATEST(PrevEndTime, StartTime), StartTime) AS AdjStartTime,
+  IF
+    (TableRank > NextTableRank, LEAST(NextStartTime, EndTime), EndTime) AS AdjEndTime
+  FROM (
+    SELECT
+      *,
+      LEAD(TableRank) OVER(User_StartTime) AS NextTableRank,
+      LAG(TableRank) OVER(User_StartTime) AS PrevTableRank,
+      LEAD(StartTime) OVER(User_StartTime) AS NextStartTime,
+      LAG(EndTime) OVER(User_StartTime) AS PrevEndTime
+    FROM
+      cteSource
+    WINDOW
+      u AS (
+      PARTITION BY
+        ParentSystemId,
+        SystemId,
+        UserId),
+      User_StartTime AS (u
+      ORDER BY
+        StartTime) ) ),
+  cteStage2 AS (
+  -- Exclude overlapping activities
+  SELECT
+    * EXCEPT (NewAdjustStart),
+  IF
+    (NewAdjustStart < LAG(NewAdjustEnd) OVER(User_StartTime), LAG(NewAdjustEnd) OVER(User_StartTime), NewAdjustStart) AS NewAdjustStart
+  FROM (
+    SELECT
+      a.SystemId,
+      a.ParentSystemId,
+      a.OrganizationPresenceId,
+      a.UserId,
+      a.Status,
+      a.Srce,
+      a.StartTime,
+      IFNULL(b.AdjEndTime, a.AdjStartTime) AS NewAdjustStart,
+      IFNULL(b.AdjEndTime, a.AdjEndTime) AS NewAdjustEnd
+    FROM
+      cteStage1 a
+    LEFT JOIN
+      cteStage1 b
+    ON
+      a.ParentSystemId = b.ParentSystemId
+      AND a.SystemId = b.SystemId
+      AND a.UserId = b.UserId
+      AND a.AdjStartTime BETWEEN b.AdjStartTime
+      AND b.AdjEndTime
+      AND a.AdjEndTime BETWEEN b.AdjStartTime
+      AND b.AdjEndTime
+      AND a.AdjStartTime != b.AdjStartTime
+      AND a.AdjEndTime != b.AdjEndTime )
+  WINDOW
+    u AS (
+    PARTITION BY
+      ParentSystemId,
+      SystemId,
+      UserId),
+    User_StartTime AS (u
+    ORDER BY
+      StartTime) )
+SELECT
+  s.SystemId,
+  sy.SystemCode,
+  sy.SystemName,
+  s.ParentSystemId,
+  sy.ParentSystemCode,
+  sy.ParentSystemName,
+  DATE(s.NewAdjustStart) AS UtcDate,
+  CAST(FORMAT_DATE('%Y%m%d', s.NewAdjustStart) AS INT64) AS UtcStartDateId,
+  CAST(FORMAT_DATETIME('%H%M', DATETIME_ADD( DATETIME_TRUNC(CAST(s.NewAdjustStart AS DATETIME), HOUR), INTERVAL DIV(EXTRACT(MINUTE
+          FROM
+            CAST(s.NewAdjustStart AS DATETIME)), 15) * 15 MINUTE ) ) AS INT64) AS UtcStartIntervalId,
+  s.NewAdjustStart AS UtcStartDateTime,
+  CAST(FORMAT_DATE('%Y%m%d', s.NewAdjustEnd) AS INT64) AS UtcEndDateId,
+  CAST(FORMAT_DATETIME('%H%M', DATETIME_ADD( DATETIME_TRUNC(CAST(s.NewAdjustStart AS DATETIME), HOUR), INTERVAL DIV(EXTRACT(MINUTE
+          FROM
+            CAST(s.NewAdjustStart AS DATETIME)), 15) * 15 MINUTE ) ) AS INT64) AS UtcEndIntervalId,
+  s.NewAdjustEnd AS UtcEndDateTime,
+  u.Email AS SystemAgentLogin,
+  15 AS IntervalLength,
+  s.NewAdjustStart AS SystemStartDateTime,
+  s.NewAdjustEnd AS SystemEndDateTime,
+  DATETIME_DIFF(s.NewAdjustEnd, s.NewAdjustStart, SECOND) AS Duration,
+  Srce AS SourceTable,
+  s.Status AS ActivityState,
+  s.OrganizationPresenceId AS ActivityReason,
+  s.UserId AS SystemAgentExtension,
+  SESSION_USER() AS LoadBy,
+  CURRENT_TIMESTAMP() AS LoadDate,
+  'Dataform' LoadProcess,
+  SESSION_USER() AS CreateBy,
+  CURRENT_TIMESTAMP() AS CreateDate,
+  'Dataform' CreateProcess,
+  SESSION_USER() AS UpdateBy,
+  CURRENT_TIMESTAMP() AS UpdateDate,
+  'Dataform' UpdateProcess,
+  FALSE InactiveInd,
+  '' InactiveDate,
+  '' InactiveReason
+FROM
+  cteStage2 s
+INNER JOIN
+  `Edw.System-dimSystem` sy
+ON
+  s.SystemId = sy.SystemId
+INNER JOIN
+  `EdwOds.PureCloud-User` u
+ON
+  s.ParentSystemId = u.ParentSystemId
+  AND s.SystemId = u.SystemId
+  AND s.UserId = u.UserId
+  AND u.InactiveInd = FALSE
+    WHERE DATETIME_DIFF(NewAdjustEnd, NewAdjustStart, SECOND) > 0

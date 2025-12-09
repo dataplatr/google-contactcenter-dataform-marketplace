@@ -1,0 +1,131 @@
+config {
+    type: "table",
+    schema: "Edw",
+      dependencies: ["Touch-factAgentActivityInterval"],
+    tags: ["Wfm-factActualInterval"]
+}
+with main as (
+  SELECT
+    aa.ParentSystemID,
+    aa.SystemId,
+    aa.UtcStartDateTime AS UtcStartDateTime,
+    aa.SystemStartDateTime AS ActualDateTime,
+    CAST(aa.SystemStartDateTime AS DATE) AS ActualDate,
+    aa.SystemAgentLogin AS SystemAgentLogin,
+    aa.SystemAgentExtension AS SystemAgentExtension,
+    IFNULL(epa.EmployeeNumber, '-1') AS EmployeeNumber,
+    IFNULL(epa.PersonGuId,'0') AS PersonGuId,
+    IFNULL(subes.ScheduleStateId, 9460) AS ActualStateId,
+    IFNULL(subes.ScheduleStateCode, '') AS ActualStateCode,
+    IFNULL(subes.PerspectiveId,0) AS PerspectiveId,
+    IFNULL(subes.PerspectiveCode,'DAW_RPT_CODES') AS PerspectiveCode,
+    aa.IntervalDuration/60 AS Duration,
+    15 AS IntervalLength,
+    aa.CreateBy,
+    aa.CreateDate,
+    aa.CreateProcess,
+    aa.UpdateBy,
+    aa.UpdateDate,
+    aa.UpdateProcess,
+   Session_user() AS LoadBy,
+   current_timestamp() AS LoadDate,
+    'dataform' AS LoadProcess,
+    false AS InactiveInd,
+    TIMESTAMP(NULL) AS InactiveDate,
+    '' AS InactiveReason
+  FROM  ${ref("Touch-factAgentActivityInterval")} aa 
+    INNER JOIN  ${ref("System-dimSystem")}  sy
+       ON sy.SystemId = aa.ParentSystemId
+      AND sy.InactiveInd = FALSE  
+    LEFT JOIN (
+          SELECT DISTINCT PersonGuId,PersonId,EmployeeNumber,LogonId,EffectiveStartDate,EffectiveEndDate
+          FROM  ${ref("Employee-PersonLogonId")}
+          WHERE --SystemId = iParentSystemId  
+         InactiveInd = false 
+        ) pl
+         ON UPPER(aa.SystemAgentLogin) = UPPER(pl.LogonId)
+        AND aa.SystemStartDateTime  BETWEEN pl.EffectiveStartDate and pl.EffectiveEndDate
+    LEFT JOIN  ${ref("Employee-PersonAssignment")}epa
+       ON pl.PersonGuid = epa.PersonGuid
+      AND aa.SystemStartDateTime BETWEEN epa.effectiveStartDate AND epa.effectiveEndDate 
+      AND epa.InactiveInd = False
+    LEFT JOIN (
+          SELECT 
+            es.SystemId,
+            es.ExternalScheduleCode,
+            ss.ScheduleStateId,
+            dp.PerspectiveId,
+            dp.PerspectiveCode,
+            es.ExternalScheduleRank,
+            ss.ScheduleStateCode
+          FROM  ${ref("Ewfm-dimExternalSchedule")} es
+            INNER JOIN  ${ref("Ewfm-dimExternalScheduleStateXref")} essx 
+              ON es.ExternalScheduleId = essx.ExternalScheduleId
+              AND essx.InactiveInd = false
+            INNER JOIN ${ref("Ewfm-dimScheduleState")}  ss
+              ON essx.ScheduleStateId = ss.ScheduleStateId
+              AND ss.InactiveInd = false
+            INNER JOIN  ${ref("Ewfm-dimPerspective")} dp 
+              ON dp.Perspectiveid = SS.PerspectiveId
+              AND dp.systemid = ss.Systemid
+              AND dp.InactiveInd = false
+          WHERE es.SystemId IN (SELECT SystemId FROM ${ref("System-dimSystem")} )
+                AND es.InactiveInd = false
+        ) 
+        subes ON aa.SystemId = subes.SystemId
+              AND CASE WHEN aa.SourceTable like '%AgentRoutingStatus' THEN 'ONQUEUEWORK'
+                       WHEN aa.SourceTable like '%AgentPrimaryPresence' AND UPPER(aa.ActivityState) = 'OFFLINE' THEN 'UNAVAILABLE'
+                       WHEN aa.SourceTable like '%AgentPrimaryPresence' AND UPPER(aa.ActivityState) IN ('BUSY', 'AVAILABLE', 'AWAY', 'IDLE') THEN 'OFFQUEUEWORK'
+                       ELSE UPPER(aa.ActivityState)
+                       END = UPPER(subes.ExternalScheduleCode)
+  WHERE aa.InactiveInd = false ) 
+        -- AND aa.ParentSystemId = iParentSystemId
+        -- AND aa.SystemStartDateTime between vStartDate and vEndDate 
+        -- AND aa.UtcStartDateTime between DATETIME_SUB(vStartDate, INTERVAL 1 DAY) and DATETIME_ADD(vEndDate, INTERVAL 1 DAY);
+
+  SELECT 
+    ParentSystemID,
+    SystemId,
+    UtcStartDateTime,
+    ActualDateTime,
+    ActualDate,
+    SystemAgentLogin,
+    SystemAgentExtension,
+    EmployeeNumber,
+    PersonGuId,
+    ActualStateId,
+    ActualStateCode,
+    PerspectiveId,
+    PerspectiveCode,
+    SUM(Duration) AS Duration,
+    MAX(IntervalLength) AS IntervalLength,
+    MAX(CreateBy) AS CreateBy,
+    MAX(CreateDate) AS CreateDate,
+    MAX(CreateProcess) AS CreateProcess,
+    MAX(UpdateBy) AS UpdateBy,
+    MAX(UpdateDate) AS UpdateDate,
+    MAX(UpdateProcess) AS UpdateProcess,
+    MAX(LoadBy) AS LoadBy,
+    MAX(LoadDate) AS LoadDate,
+    MAX(LoadProcess) AS LoadProcess,
+    MAX(InactiveInd) AS InactiveInd,
+    MAX(InactiveDate) AS InactiveDate,
+    MAX(InactiveReason) AS InactiveReason
+  FROM main
+  GROUP BY 
+    ParentSystemID,
+    SystemId,
+    UtcStartDateTime,
+    ActualDateTime,
+    ActualDate,
+    SystemAgentLogin,
+    SystemAgentExtension,
+    EmployeeNumber,
+    PersonGuId,
+    ActualStateId,
+    ActualStateCode,
+    PerspectiveId,
+    PerspectiveCode
+
+
+  

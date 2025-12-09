@@ -1,0 +1,344 @@
+config {
+    type: "table",
+    schema: "Edw",
+    dependencies: ["PureCloud_QueueCampaignInterval"],
+    tags: ["QA"]
+}
+
+WITH
+  CTE_PureCloudEvaluationFormQuestions AS (
+  SELECT
+    evfq.ParentSystemId,
+    evfq.SystemId,
+    evfq.Id,
+    evfq.Name,
+    q.text Question,
+    q.id QuestionId,
+    qg.name QuestionGroupName,
+    CAST (qg.weight AS NUMERIC) AS QuestionWeight,
+    ROW_NUMBER() OVER(PARTITION BY evfq.Id, qg.id ORDER BY q.id) AS QuestionNumber
+  FROM
+      ${ref("PureCloud-EvaluationForm")}  evfq
+  LEFT JOIN
+    UNNEST (evfq.QuestionGroups) qg
+  LEFT JOIN
+    UNNEST (qg.questions) q
+  WHERE
+    evfq.InactiveInd = FALSE),
+  CTE_PureCloudEvaluationFormAnswers AS (
+  SELECT
+    evfa.ParentSystemId,
+    evfa.SystemId,
+    evfa.Id,
+    evfa.Name,
+    q.text Question,
+    q.id QuestionId,
+    qg.name QuestionGroupName,
+    ans.text Answer,
+    ans.id AnswerId,
+    ans.value QuestionResponseValue
+  FROM
+      ${ref("PureCloud-EvaluationForm")} evfa
+  LEFT JOIN
+    UNNEST (evfa.QuestionGroups) qg
+  LEFT JOIN
+    UNNEST (qg.questions) q
+  LEFT JOIN
+    UNNEST (q.answerOptions) ans
+  WHERE
+    evfa.InactiveInd = FALSE),
+  QAFactEvaluationDetail AS (
+  SELECT
+    DISTINCT ev.SystemId,
+    sy.SystemCode AS SystemCode,
+    sy.SystemName AS SystemName,
+    ev.ParentSystemId,
+    psy.SystemCode AS ParentSystemCode,
+    psy.SystemName AS ParentSystemName,
+    ev.ConversationId,
+    ev.QuestionGroupScoresQuestionGroupId AS QuestionGroupId,
+    DATE(ev.ConversationDate) AS UtcInteractionDate,
+    SAFE_CAST(FORMAT_DATE('%Y%m%d',DATE(ev.ConversationDate)) AS INT64) AS UtcInteractionDateId,
+    ev.ConversationDate AS UtcInteractionDateTime,
+    DATE(ev.AssignedDate) AS UtcEvaluationDate,
+    SAFE_CAST(FORMAT_DATE('%Y%m%d',DATE(ev.AssignedDate)) AS INT64) AS UtcEvaluationDateId,
+    ev.AssignedDate AS UtcEvaluationDateTime,
+    tz.TimeZoneId AS TimeZoneId,
+    tz.TimeZoneCode AS TimeZoneCode,
+    tz.TimeZoneName AS TimeZoneName,
+    tz.TimeZoneOffset AS TimeZoneOffset,
+    COALESCE(epa.EmployeeNumber,'0') AS OracleId,
+    epa.PersonGuId AS PersonGuId,
+    COALESCE(epa.SupervisorEmployeeNumber,'0') AS SupervisorOracleId,
+    epa.SupervisorGuid AS SupervisorGuId,
+    SAFE_CAST(epa.BusinessRegionId AS INTEGER) RegionId,
+    epa.GeoLocationId LocationId,
+    epa.ClientId AS ClientId,
+    epa.ParentClientId AS ParentClientId,
+    ev.Id AS IEvaluationId,
+    SAFE_CAST(NULL AS STRING) AS LobType,
+    IFNULL(spa.EmployeeNumber,'0') AS EvaluatorOracleID,
+    spa.PersonGuId AS EvaluatorGuId,
+    IFNULL(spa.SupervisorEmployeeNumber,'0') AS EvaluatorSupervisorOracleId,
+    spa.SupervisorGuid AS EvaluatorSupervisorGuId,
+    CASE
+      WHEN IFNULL(SAFE_CAST(ev.AnswersTotalScore AS NUMERIC),0) = 0 THEN 0
+    ELSE
+    CAST(SAFE_DIVIDE(SUM(CAST(ev.QuestionScoresScore AS NUMERIC)) OVER (PARTITION BY ev.ParentSystemId, ev.SystemId, ev.Id),100)AS NUMERIC)
+  END
+    AS EvaluationScore,
+    ev.EvaluationFormId AS FormID,
+    evfq.Name AS FormName,
+    SAFE_CAST(NULL AS STRING) AS InteractionTypeId,
+    SAFE_CAST(NULL AS STRING) AS Channel,
+    SAFE_CAST(NULL AS NUMERIC) AS AuditsPerAgent,
+    evfq.QuestionNumber AS QuestionId,
+    ev.QuestionScoresQuestionId AS QuestionKey,
+    evfq.Question,
+    SAFE_CAST(ev.QuestionScoresScore AS INT64) AS QuestionScore,
+    SAFE_CAST(NULL AS NUMERIC) AS QuestionNumerator,
+    SAFE_CAST(NULL AS NUMERIC) AS QuestionDenominator,
+    ev.LoadBy AS CreateBy,
+    ev.LoadDate AS CreateDate,
+    ev.LoadProcess AS CreateProcess,
+    ev.LoadBy AS UpdateBy,
+    ev.LoadDate AS UpdateDate,
+    ev.LoadProcess AS UpdateProcess,
+    FALSE AS InactiveInd,
+    SAFE_CAST(NULL AS TIMESTAMP) AS InactiveDate,
+    '' AS InactiveReason,
+    ev.LoadBy,
+    ev.LoadDate,
+    ev.LoadProcess,
+    ev.ConversationDate AS SystemInteractionDateTime,
+    ev.AssignedDate AS SystemEvaluationDateTime,
+    evfq.QuestionGroupName AS QuestionGroupName,
+    evfa.AnswerId AS QuestionResponseId,
+    evfa.Answer AS QuestionResponseText,
+    SUM(evfq.QuestionWeight ) OVER (PARTITION BY ev.EvaluationFormId, ConversationId, ev.Id, ev.QuestionGroupScoresQuestionGroupId, evfq.QuestionNumber) / MAX(evfq.QuestionNumber) OVER (PARTITION BY ev.EvaluationFormId, ConversationId, ev.Id, ev.QuestionGroupScoresQuestionGroupId) QuestionWeight,
+    CAST(evfa.QuestionResponseValue AS INT64) AS QuestionResponseValue,
+    eval.Email AS SystemEvaluatorLogin,
+    ag.Email AS SystemAgentLogin
+  FROM
+     ${ref("PureCloud-Evaluation")}  ev
+  INNER JOIN
+    CTE_PureCloudEvaluationFormQuestions evfq
+  ON
+    evfq.ParentSystemId = ev.ParentSystemId
+    AND evfq.SystemId = ev.SystemId
+    AND evfq.Id = ev.EvaluationFormId
+    AND evfq.QuestionId = ev.QuestionScoresQuestionId
+  LEFT JOIN
+    CTE_PureCloudEvaluationFormAnswers evfa
+  ON
+    evfa.ParentSystemId = ev.ParentSystemId
+    AND evfa.SystemId = ev.SystemId
+    AND evfa.Id = ev.EvaluationFormId
+    AND evfa.QuestionId = ev.QuestionScoresQuestionId
+    AND evfa.AnswerId = ev.QuestionScoresAnswerId
+  LEFT JOIN
+     ${ref("PureCloud-User")}  ag
+  ON
+    ag.ParentSystemId = ev.ParentSystemId
+    AND ag.SystemId = ev.SystemId
+    AND ag.UserId = ev.AgentId
+    AND ag.InactiveInd = FALSE
+  LEFT JOIN
+     ${ref("PureCloud-User")} eval
+  ON
+    eval.ParentSystemId = ev.ParentSystemId
+    AND eval.SystemId = ev.SystemId
+    AND eval.UserId = ev.EvaluatorId
+    AND eval.InactiveInd = FALSE
+  INNER JOIN
+     ${ref("System-dimSystem")}  psy
+  ON
+    ev.ParentSystemId = psy.SystemId
+    AND psy.InactiveInd = FALSE
+  INNER JOIN
+     ${ref("System-dimSystem")}  sy
+  ON
+    ev.SystemId = sy.SystemId
+    AND sy.InactiveInd = FALSE
+  INNER JOIN
+      ${ref("Location-dimTimeZone")}  tz
+  ON
+    psy.TimeZoneId = tz.TimeZoneId
+    AND tz.InactiveInd = FALSE
+  LEFT JOIN
+     ${ref("Location-dimLocation")} AS loc
+  ON
+    psy.LocationId = loc.LocationId
+    AND loc.InactiveInd = FALSE
+  LEFT JOIN
+      ${ref("Employee-PersonLogonId")}  pl
+  ON
+    pl.SystemId = ev.ParentSystemId
+    AND UPPER(ag.UserName) = UPPER(pl.LogonId)
+    AND DATE(ev.AssignedDate) BETWEEN pl.EffectiveStartDate
+    AND pl.EffectiveEndDate
+    AND pl.InactiveInd = FALSE
+  LEFT JOIN
+     ${ref("Employee-PersonLogonId")}  pl1
+  ON
+    pl1.SystemId = ev.ParentSystemId
+    AND UPPER(eval.UserName) = UPPER(pl1.LogonId)
+    AND DATE(ev.AssignedDate) BETWEEN pl1.EffectiveStartDate
+    AND pl1.EffectiveEndDate
+    AND pl1.InactiveInd = FALSE
+  LEFT JOIN
+      ${ref("Employee-PersonAssignment")}  epa
+  ON
+    pl.PersonGuid = epa.PersonGuid
+    AND DATE(ev.AssignedDate) BETWEEN epa.EffectiveStartDate
+    AND epa.EffectiveEndDate
+    AND epa.InactiveInd = FALSE
+  LEFT JOIN
+      ${ref("Employee-PersonAssignment")}  spa
+  ON
+    pl1.PersonGuid = spa.PersonGuid
+    AND DATE(ev.AssignedDate) BETWEEN spa.EffectiveStartDate
+    AND spa.EffectiveEndDate
+    AND spa.InactiveInd = FALSE
+  WHERE
+    ev.InactiveInd = FALSE
+    AND UPPER(ev.Status) <> 'RETRACTED')
+SELECT
+  qa.SystemId,
+  qa.SystemCode,
+  qa.SystemName,
+  qa.ParentSystemId,
+  qa.ParentSystemCode,
+  qa.ParentSystemName,
+  qa.ConversationId,
+  qa.QuestionGroupId,
+  qa.QuestionGroupName,
+  qa.UtcInteractionDate,
+  qa.UtcInteractionDateId,
+  qa.UtcInteractionDateTime,
+  qa.UtcEvaluationDate,
+  qa.UtcEvaluationDateId,
+  qa.UtcEvaluationDateTime,
+  qa.OracleId AS EmployeeNumber,
+  qa.PersonGuId,
+  epa.FirstName,
+  epa.MiddleName,
+  epa.LastName,
+  qa.SupervisorOracleId AS SupervisorEmployeeNumber,
+  qa.SupervisorGuId,
+  epa.SupervisorMiddleName,
+  epa.SupervisorFirstName,
+  epa.SupervisorLastName,
+  prg_tz.TimeZoneOsfName ProgramTimeZoneOsfName,
+  prg_tz.TimezoneName ProgramTimeZoneName,
+  DATE(TIMESTAMP(qa.UtcEvaluationDateTime), prg_tz.TimeZoneOSFName) ProgramStartDate,
+  DATETIME(TIMESTAMP(qa.UtcEvaluationDateTime), prg_tz.TimeZoneOSFName) ProgramStartDateTime,
+  epa.ProjectId,
+  epa.ProjectCode,
+  epa.ProjectName,
+  epa.ProjectDescription,
+  epa.ProgramID,
+  epa.ProgramCode,
+  epa.ProgramName,
+  epa.ProgramDescription,
+  COALESCE(epa.ClientId, c.ClientId) AS ClientId,
+  COALESCE(epa.ClientCode, c.ClientCode) AS ClientCode,
+  COALESCE(epa.ClientName, c.ClientName) AS ClientName,
+  COALESCE(epa.ClientDescription, c.ClientDesc) AS ClientDesc,
+  COALESCE(epa.ParentClientId, pc.ClientId) AS ParentClientId,
+  COALESCE(epa.ParentClientCode, pc.ClientCode) AS ParentClientCode,
+  COALESCE(epa.ParentClientName, pc.ClientName) AS ParentClientName,
+  COALESCE(epa.ParentClientDescription, pc.ClientDesc) AS ParentClientDesc,
+  qa.RegionId AS RegionId,
+  epa.BusinessRegionCode AS RegionCode,
+  epa.BusinessRegionName AS RegionName,
+  epa.BusinessRegionDescription AS RegionDescription,
+  qa.LocationId AS LocationId,
+  epa.GeoLocationCode AS LocationCode,
+  epa.GeoLocationName AS LocationName,
+  epa.GeoLocationDescription AS LocationDescription,
+  epa.JobFamily,
+  qa.IEvaluationId,
+  qa.LobType,
+  qa.EvaluatorOracleID AS EvaluatorEmployeeNumber,
+  qa.EvaluatorGuId AS EvaluatorGuId,
+  spa.FirstName AS EvaluatorFirstName,
+  spa.MiddleName AS EvaluatorMiddleName,
+  spa.LastName AS EvaluatorLastName,
+  qa.EvaluatorSupervisorOracleId AS EvaluatorSupervisorEmployeeNumber,
+  qa.EvaluatorSupervisorGuId AS EvaluatorSupervisorGuId,
+  spa.SupervisorMiddleName AS EvaluatorSupervisorMiddleName,
+  spa.SupervisorFirstName AS EvaluatorSupervisorFirstName,
+  spa.SupervisorLastName AS EvaluatorSupervisorLastName,
+  qa.EvaluationScore,
+  qa.FormID,
+  qa.FormName,
+  qa.AuditsPerAgent,
+  qa.QuestionId,
+  qa.QuestionKey,
+  qa.Question,
+  qa.QuestionScore,
+  qa.QuestionNumerator,
+  qa.QuestionDenominator,
+  qa.QuestionResponseId,
+  qa.QuestionResponseText,
+  qa.QuestionResponseValue,
+  qa.SystemInteractionDateTime,
+  qa.SystemEvaluationDateTime,
+  -- qa.Score,
+  -- qa.MaxScore,
+  qa.QuestionWeight,
+  qa.SystemEvaluatorLogin,
+  qa.SystemAgentLogin,
+  ' ' AS AnswersTotalCriticalScore,
+  ' ' AS AnswersTotalNonCriticalScore,
+  ' ' AS QuestionScoresFailedKillQuestion,
+  ' ' AS QuestionScoresMarkedNA,
+  ' ' AS QuestionScoresComments,
+  ' ' AS AnswersComments,
+  'admin' AS CreateBy,
+  CURRENT_DATE AS CreateDate,
+  'QA-FactEvaluationDetail' AS CreateProcess,
+  'admin' AS UpdateBy,
+  CURRENT_DATE AS UpdateDate,
+  'QA-FactEvaluationDetail' AS UpdateProcess,
+  qa.InactiveInd,
+  qa.InactiveDate,
+  qa.InactiveReason,
+  'admin' AS LoadBy,
+  CURRENT_DATE AS LoadDate,
+  'QA-FactEvaluationDetail' AS LoadProcess
+FROM
+  QAFactEvaluationDetail qa
+LEFT OUTER JOIN
+   ${ref("Location-dimTimeZone")}   prg_tz
+ON
+  qa.TimeZoneId = prg_tz.TimeZoneId
+  AND prg_tz.TimeZoneOSFName <> ""
+  AND prg_tz.InactiveInd = FALSE
+INNER JOIN
+     ${ref("Client-dimClient")} c
+ON
+  c.ClientId = qa.ClientId
+  AND c.InactiveInd = FALSE
+INNER JOIN
+    ${ref("Client-dimClient")}  pc
+ON
+  pc.ClientId = qa.ParentClientId
+  AND pc.InactiveInd = FALSE
+LEFT JOIN
+    ${ref("Employee-PersonAssignment")}  epa
+ON
+  qa.PersonGuid=epa.PersonGuid
+  AND DATETIME(qa.SystemInteractionDateTime) BETWEEN epa.EffectiveStartDate
+  AND epa.EffectiveEndDate
+  AND epa.InactiveInd = FALSE
+LEFT JOIN
+    ${ref("Employee-PersonAssignment")}  spa
+ON
+  qa.EvaluatorGuId=spa.PersonGuid
+  AND DATETIME(qa.SystemEvaluationDateTime) BETWEEN spa.EffectiveStartDate
+  AND spa.EffectiveEndDate
+  AND spa.InactiveInd = FALSE
+WHERE
+  qa.InactiveInd = FALSE

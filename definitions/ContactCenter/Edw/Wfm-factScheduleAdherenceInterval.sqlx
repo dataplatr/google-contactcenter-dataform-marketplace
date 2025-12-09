@@ -1,0 +1,99 @@
+config {
+  type: "table",
+  schema: "Edw",
+  tags: ["Wfm-factScheduleAdherenceInterval"]
+  }
+WITH WfmfactScheduleAdherenceInterval AS (
+SELECT 
+    adh.ParentSystemId,
+    adh.SystemId,
+    adh.UTCDateTime,
+    adh.UTCDateId,
+    adh.UTCIntervalId,
+    COALESCE(CAST(pli.PersonId AS NUMERIC),0) AS EmployeeId,
+    COALESCE(CAST(pli.EmployeeNumber AS INT64),0) AS EmployeeCode,
+    COALESCE(CAST(adh.ScheduledSeconds AS NUMERIC), 0) AS ScheduledSeconds,
+    COALESCE(CAST(adh.SignedInSeconds AS NUMERIC),0) AS SignedInSeconds,
+    COALESCE(CAST(adh.ComplianceSeconds AS NUMERIC),0) AS ComplianceSeconds,
+    adh.IntervalLength,
+    COALESCE(ag.UserName, ag.Email) AS SystemAgentLogin,
+    SESSION_USER() as LoadBy,
+    CURRENT_TIMESTAMP() as LoadDate,
+    'Dataform' as LoadProcess,
+    SESSION_USER() as UpdateBy,
+    CURRENT_TIMESTAMP() as UpdateDate,
+    '' as UpdateProcess,
+    FALSE AS InactiveInd,
+    '' AS InactiveReason,
+    TIMESTAMP(NULL) AS InactiveDate
+FROM  ${ref("PureCloud-HistoricalAdherence")} adh
+INNER JOIN `EdwOds.PureCloud-User` ag ON
+        ag.ParentSystemId = adh.ParentSystemId AND
+        ag.SystemId =  adh.SystemId AND
+        ag.UserId = adh.userId AND
+        ag.InactiveInd = false
+LEFT JOIN ${ref("Employee-PersonLogonId")} pli 
+    ON pli.SystemId = adh.ParentSystemId
+    AND  UPPER(COALESCE(ag.UserName, ag.Email)) = UPPER(pli.LogonId)
+    AND DATE(adh.UTCDateTime) BETWEEN pli.EffectiveStartDate and pli.EffectiveEndDate
+    AND pli.InactiveInd = False
+WHERE adh.InactiveInd = false)
+SELECT
+		wfm.SystemId,
+		wfm.ParentSystemId,
+		wfm.UTCDateTime,
+		wfm.UTCDateId,
+		wfm.UTCIntervalId,
+		wfm.EmployeeId,
+		wfm.EmployeeCode,
+		epa.ParentClientId,
+		epa.ParentClientCode,
+		epa.ParentClientName,
+		epa.ParentClientDescription,
+		epa.ClientId,
+		epa.ClientCode,
+		epa.ClientName,
+		epa.ClientDescription,
+		epa.ProgramId,
+		epa.ProgramCode,
+		epa.ProgramName,
+		epa.ProgramDescription,
+		epa.ProgramTimeZone,
+		epa.ProjectId,
+		epa.ProjectCode,
+		epa.ProjectName,
+		epa.ProjectDescription,
+		epa.FirstName,
+		epa.MiddleName,
+		epa.LastName,
+		CONCAT(rtrim(ltrim(epa.FirstName)),' ',rtrim(ltrim(epa.MiddleName)),' ',rtrim(ltrim(epa.LastName))) AS CSR_Agent,
+		epa.SupervisorFirstName,
+		epa.SupervisorMiddleName,
+		epa.SupervisorLastName,
+		CONCAT(rtrim(ltrim(epa.SupervisorFirstName)),' ',rtrim(ltrim(epa.SupervisorMiddleName)),' ',rtrim(ltrim(epa.SupervisorLastName))) AS CSR_Supervisor,
+		epa.GeoLocationCode AS LocationCode,
+		epa.GeoLocationName AS LocationName ,
+		epa.GeoLocationDescription AS LocationDescription,
+		wfm.ScheduledSeconds,
+		wfm.SignedInSeconds,
+		wfm.ComplianceSeconds,
+		wfm.IntervalLength,
+		wfm.SystemAgentLogin,
+		SESSION_USER() as CreateBy,
+		CURRENT_TIMESTAMP() as CreateDate,
+		'Dataform' as CreateProcess,
+		wfm.UpdateBy,
+		wfm.UpdateDate,
+		wfm.UpdateProcess,
+		wfm.LoadBy,
+		wfm.LoadDate,
+		wfm.LoadProcess,
+		wfm.InactiveInd,
+		wfm.InactiveDate,
+		wfm.InactiveReason
+	FROM WfmfactScheduleAdherenceInterval AS wfm
+	LEFT JOIN ${ref("Employee-PersonAssignment")} AS epa 
+		ON	CAST(wfm.EmployeeId AS string) = epa.PersonId
+		AND	DATETIME_TRUNC(wfm.UTCDateTime, DAY) BETWEEN epa.EffectiveStartDate AND epa.EffectiveEndDate
+		AND	NOT epa.InactiveInd
+    WHERE	wfm.InactiveInd = False

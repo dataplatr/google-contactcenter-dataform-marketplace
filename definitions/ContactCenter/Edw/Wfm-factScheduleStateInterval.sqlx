@@ -1,0 +1,59 @@
+config {
+    type: "table",
+    schema: "Edw",
+    tags: ["Wfm-FactScheduleInterval"]
+}
+
+SELECT 
+    agsch.ParentSystemId,
+    agsch.SystemId,
+    cast(agsch.UTCScheduleTime as datetime)UTCScheduleTime,
+    agsch.UTCScheduleDateId,
+    agsch.UTCScheduleIntervalId,
+    COALESCE(CAST(pli.EmployeeNumber AS NUMERIC),99999) AS EmployeeId,
+    b.ScheduleStateId AS ScheduleStateId,
+    cast(agsch.ScheduleDate as datetime)ScheduleDate,
+    b.ScheduleStateCode AS ScheduleStateCode,
+    agsch.PerspectiveCode,
+    COALESCE(pli.LogonId,'') AS EmployeeCode,
+    agsch.Duration,
+    agsch.IntervalLength,    
+    COALESCE(ag.UserName, ag.Email) AS SystemAgentLogin,
+    SESSION_USER() as LoadBy,
+   current_timestamp() as LoadDate,
+    'dataform'as LoadProcess,
+    SESSION_USER()  as UpdateBy,
+    current_timestamp()  as UpdateDate,
+   'dataform' as UpdateProcess,
+    FALSE AS InactiveInd,
+    '' AS InactiveReason,
+    TIMESTAMP(NULL) AS InactiveDate
+FROM   ${ref("PureCloud-AgentSchedule")} agsch
+INNER JOIN  ${ref("PureCloud-ActivityCodes")}  ac 
+ 	ON ac.Id = agsch.ActivityCodeId 
+    AND agsch.SystemId = ac.SystemId 
+    AND ac.InactiveInd = FALSE
+INNER JOIN (
+    SELECT ScheduleId, SystemId
+    FROM  ${ref("PureCloud-Schedules")}
+    WHERE 
+   -- SystemId = iSystemId
+    --     AND ParentSystemId = iParentSystemId
+       InactiveInd = FALSE
+        AND Published = TRUE
+    QUALIFY ROW_NUMBER() OVER(PARTITION BY ScheduleId, SystemId) =1
+    ) s
+ 	ON s.ScheduleId = agsch.ScheduleId 
+    AND s.SystemId = agsch.SystemId 
+LEFT JOIN  ${ref("PureCloud-User")} ag ON
+	ag.ParentSystemId = agsch.ParentSystemId AND
+	ag.SystemId =  agsch.SystemId AND
+	ag.UserId = agsch.UserId AND
+	ag.InactiveInd = FALSE
+LEFT JOIN  ${ref("Employee-PersonLogonId")} pli
+    ON pli.SystemId = agsch.ParentSystemId
+    AND COALESCE(UPPER(ag.UserName), UPPER(ag.Email)) = UPPER(pli.LogonId)
+    AND DATE(agsch.UTCScheduleTime) BETWEEN pli.EffectiveStartDate and pli.EffectiveEndDate
+    AND pli.InactiveInd = FALSE
+ INNER JOIN  ${ref("Ewfm-dimExternalSchedule")} esc ON UPPER(esc.ExternalScheduleCode) = UPPER(IFNULL(NULLIF(ac.Name,''),ac.Category))  AND ac.SystemId = esc.SystemId AND esc.InactiveInd = FALSE
+ INNER JOIN  ${ref("Ewfm-dimExternalScheduleStateXref")} b ON esc.ExternalScheduleId = b.ExternalScheduleId AND b.InactiveInd = FALSE

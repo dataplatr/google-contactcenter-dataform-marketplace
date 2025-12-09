@@ -1,0 +1,818 @@
+config {
+ type: "table",
+  schema: "Edw",
+    dependencies: ["TLAssist-CSRLILO"],
+  tags: ["IOR"]
+}
+WITH QAEvaluation AS
+(SELECT
+  qea.DateValue AS DateValue,
+  qea.EmployeeNumber,
+  COUNT(QAEvaluationId) AS EvalCount,
+  SUM(COALESCE(qea.RawScore,0)) AS RawScore,
+  SUM(CASE WHEN qea.MaximumScore=0 AND COALESCE(qea.RawScore,0)>0 THEN 100
+    ELSE qea.MaximumScore END) AS MaximumScore,
+  ROUND(CASE WHEN SUM(CASE WHEN qea.MaximumScore=0 AND COALESCE(qea.RawScore,0)>0 THEN 100 ELSE qea.MaximumScore END)=0 THEN NULL ELSE SUM(COALESCE(qea.RawScore,0)) / SUM(CASE WHEN qea.MaximumScore=0 AND COALESCE(qea.RawScore,0)>0 THEN 100 ELSE qea.MaximumScore END) END,7) AS QAScore
+FROM  `dataplatr-sandbox.Edw.TLAssist-QAEvaluation`  qea
+WHERE
+  (COALESCE(qea.RawScore,0) + COALESCE(qea.MaximumScore,0))<>0
+  AND qea.InactiveInd = FALSE
+  AND qea.DateValue >= DATETIME_SUB(DATETIME_TRUNC(DATETIME_SUB(CURRENT_DATETIME(), INTERVAL 1 DAY), MONTH), INTERVAL 2 MONTH)
+  AND qea.DateValue < CURRENT_DATETIME()
+GROUP BY qea.EmployeeNumber, qea.DateValue),
+
+OvertimeScheduled AS
+(SELECT
+  DateValue,
+  EmployeeId,
+  SUM(OvertimeHours) AS OTSOvertimeScheduledHours,
+  SUM(TotalScheduledHours) AS OTSTotalScheduledHours
+FROM `dataplatr-sandbox.Edw.TLAssist-OvertimeScheduled` osd
+WHERE
+  osd.InactiveInd = FALSE
+  AND osd.DateValue >= DATETIME_SUB(DATETIME_TRUNC(DATETIME_SUB(CURRENT_DATETIME(), INTERVAL 1 DAY), MONTH), INTERVAL 2 MONTH)
+  AND osd.DateValue < CURRENT_DATETIME()
+GROUP BY DateValue, EmployeeId),
+
+OvertimeWorked AS
+(SELECT
+  DateValue,
+  EmployeeId,
+  SUM(OvertimeMinutes) AS OTWOvertimeMinutes,
+  SUM(OvertimeHours) AS OTWOvertimeHours,
+  SUM(ApprovedOvertimeMinutes) AS OTWApprovedOvertimeMinutes,
+  SUM(ApprovedOvertimeHours) AS OTWApprovedOvertimeHours,
+  SUM(UnapprovedOvertimeMinutes) AS OTWUnapprovedOvertimeMinutes,
+  SUM(UnapprovedOvertimeHours) AS OTWUnapprovedOvertimeHours
+FROM  `dataplatr-sandbox.Edw.TLAssist-OvertimeWorked` otw
+WHERE
+  otw.InactiveInd = FALSE
+  AND otw.DateValue >= DATETIME_SUB(DATETIME_TRUNC(DATETIME_SUB(CURRENT_DATETIME(), INTERVAL 1 DAY), MONTH), INTERVAL 2 MONTH)
+  AND otw.DateValue < CURRENT_DATETIME()
+GROUP BY DateValue, EmployeeId),
+
+Kronos AS
+(SELECT
+  kli.DateId,
+  kli.DateValue,
+  kli.EmployeeNumber,
+  MIN(cast(kli.LoginDateTime as datetime)) AS LoginDateTime /**Kronos Login**/,
+  MAX(cast(kli.LogoutDateTime as datetime)) AS LogoutDateTime /**Kronos Logout**/,
+  SUM(kli.WorkTime)/COUNT(kli.SpanOfTime) AS WorkTime,
+  SUM(kli.PaidTime)/COUNT(kli.SpanOfTime) AS PaidTime,
+  SUM(kli.SpanOfTime)/COUNT(kli.SpanOfTime) AS SpanOfTime,
+  SUM(kli.PaidBreakTime)/COUNT(kli.SpanOfTime) AS PaidBreakTime,
+  SUM(kli.UnpaidBreakTime)/COUNT(kli.SpanOfTime) AS UnpaidBreakTime,
+  MIN(cli.SessionStartTime) AS CSRDayLoginTimeRaw /**Switch Login**/,
+  MAX(cli.SessionEndTime) AS CSRDayLogoutTimeRaw,
+  (CASE WHEN MIN(cli.SessionStartTime)<MIN(cast(kli.LoginDateTime as datetime)) THEN MIN(cast(kli.LoginDateTime as datetime))
+    ELSE MIN(cli.SessionStartTime) END) AS CSRDayLoginTime,
+  (CASE WHEN MAX(cast(kli.LogoutDateTime as datetime))<MAX(cli.SessionEndTime) THEN MAX(cast(kli.LogoutDateTime as datetime))
+    ELSE MAX(cli.SessionEndTime) END) AS CSRDayLogoutTime /**Switch Logout**/,
+  SUM(cli.SessionDurationSeconds) AS CSRWorkSeconds,
+  SUM(cli.SessionDurationHours) AS CSRWorkHours,
+  (DATE_DIFF( MIN(cli.SessionStartTime),(CASE WHEN MIN(cli.SessionStartTime)>MIN(cast(kli.LoginDateTime as datetime))
+    THEN MIN(cast(kli.LoginDateTime as datetime)) ELSE MIN(cli.SessionStartTime) END),SECOND)
+  + DATE_DIFF( MAX(cast(kli.LogoutDateTime as datetime)),(CASE WHEN MAX(cast(kli.LogoutDateTime as datetime))<MAX(cli.SessionEndTime)
+      THEN MAX(cast(kli.LogoutDateTime as datetime)) ELSE MAX(cli.SessionEndTime) END),SECOND)) AS LILODeltaSec,
+  CAST(DATE_DIFF( MIN(cli.SessionStartTime),(CASE
+          WHEN MIN(cli.SessionStartTime)>MIN(cast(kli.LoginDateTime as datetime)) THEN MIN(cast(kli.LoginDateTime as datetime))
+        ELSE
+        MIN(cli.SessionStartTime)
+      END
+        ),SECOND) + DATE_DIFF( MAX(cast(kli.LogoutDateTime as datetime)),(CASE
+          WHEN MAX(cast(kli.LogoutDateTime as datetime))<MAX(cli.SessionEndTime) THEN MAX(cast(kli.LogoutDateTime as datetime))
+        ELSE
+        MAX(cli.SessionEndTime)
+      END
+        ),SECOND) AS NUMERIC)/60 AS LILODeltaMin
+FROM `dataplatr-sandbox.Edw.TLAssist-KronosLILO` kli
+LEFT JOIN
+ `dataplatr-sandbox.Edw.TLAssist-CSRLILO` cli
+ON
+  kli.EmployeeNumber = cli.EmployeeNumber
+  AND kli.DateId = cli.DateId
+  AND cli.InactiveInd = FALSE
+  AND cast(cli.DateValue as datetime) >= DATETIME_SUB(DATETIME_TRUNC(DATETIME_SUB(CURRENT_DATETIME(), INTERVAL 1 DAY), MONTH), INTERVAL 2 MONTH)
+  AND cast(cli.DateValue as datetime) < CURRENT_DATETIME()
+WHERE 1=1
+  AND kli.InactiveInd = FALSE
+  AND cast(kli.DateValue as datetime) >= DATETIME_SUB(DATETIME_TRUNC(DATETIME_SUB(CURRENT_DATETIME(), INTERVAL 1 DAY), MONTH), INTERVAL 2 MONTH)
+  AND cast(kli.DateValue as datetime)< CURRENT_DATETIME()
+GROUP BY kli.DateId, kli.DateValue, kli.EmployeeNumber),
+
+Employee AS
+(SELECT
+  DISTINCT EmployeeId,
+  SUBSTR(ads.ECHierarchy,1,LENGTH(ads.ECHierarchy)-LENGTH(cast(OracleId as string))-(CASE
+        WHEN LENGTH(ads.ECHierarchy)-LENGTH(cast(OracleId as string))=0 THEN 0
+      ELSE
+      1
+    END
+      )) AS ECHier,
+  ads.DOBMonth,
+  FORMAT_DATETIME('%b %d', ads.DOB) AS Birthday,
+  ads.RecentHireDate AS HireDate,
+  FORMAT_DATETIME('%b %d', ads.RecentHireDate) AS Anniversary,
+  ads.TerminationDate AS TerminationDate,
+  ads.Email,
+  ads.UserPrincipalName
+FROM `dataplatr-sandbox.EdwOds.MEAM-ADSec` ads
+WHERE ads.InactiveInd = FALSE),
+
+Supervisor AS
+(SELECT
+  DISTINCT EmployeeId,
+  SUBSTR(ads.ECHierarchy,1,LENGTH(ads.ECHierarchy)-LENGTH(cast(OracleId as string))-(CASE
+        WHEN LENGTH(ads.ECHierarchy)-LENGTH(cast(OracleId as string))=0 THEN 0
+      ELSE 1 END)) AS ECHier,
+  ads.DOBMonth,
+  FORMAT_DATETIME('%b %d', ads.DOB) AS Birthday,
+  ads.RecentHireDate AS HireDate,
+  ads.TerminationDate AS TerminationDate,
+  ads.Email,
+  ads.SAMAccounts,
+  ads.UserPrincipalName
+FROM `dataplatr-sandbox.EdwOds.MEAM-ADSec` ads
+WHERE ads.InactiveInd = FALSE),
+
+Manager AS (
+SELECT
+  DISTINCT EmployeeId,
+  SUBSTR(ads.ECHierarchy,1,LENGTH(ads.ECHierarchy)-LENGTH(cast(OracleId as string))-(CASE
+        WHEN LENGTH(ads.ECHierarchy)-LENGTH(cast(OracleId as string))=0 THEN 0
+      ELSE 1 END)) AS ECHier,
+  ads.DOBMonth,
+  FORMAT_DATETIME('%b %d', ads.DOB) AS Birthday,
+  ads.RecentHireDate AS HireDate,
+  ads.TerminationDate AS TerminationDate,
+  ads.Email,
+  ads.UserPrincipalName
+FROM `dataplatr-sandbox.EdwOds.MEAM-ADSec` ads
+WHERE ads.InactiveInd = FALSE),
+
+ActionItems AS
+(SELECT
+ai.EmployeeId,
+ai.DataDate,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=1 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS EmpowerScorecardReviewFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=2 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS EmpowerPayoutApprovalFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=3 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS EmpowerPayoutDisputeFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=4 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS EmpowerCAPsFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=5 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS AttitionEarlyWarningFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=6 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS EmpowerPerformanceDropFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=7 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS OvertimeUnapprovedFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=8 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS OvertimeProjectedFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=9 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS NHTPSurveyParticipationFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=10 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS KronosTimecardApprovalFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=11 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS SAFECourseCompletionFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=12 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS CodeofEthicsCourseCompletionFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=101 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS AHTFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=102 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS KronosvsSwitchFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=103 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS NRPAlertsFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=104 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS QAFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=105 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS ReliabilityFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=106 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS TransfersFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=201 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS AnniversaryFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=202 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS BirthdayFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=203 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS QARecognitionFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=204 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS TransferRecognitionFlag,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID=205 THEN 1 ELSE 0 END)>0 THEN 1 ELSE 0 END) AS Tier1RecognitionFlag,
+SUM(DISTINCT CASE WHEN ai.ActionItemSubjectID IS NOT NULL THEN 1 ELSE NULL END) AS ActionItems,
+ais.Category AS ActionItemCategory,
+ai.ActionItemSubjectId AS ActionItemSubjectId,
+ais.Subject AS ActionItemSubject,
+ais.Parent_Category AS Parent_Category,
+ai.ActionItemReason AS ActionItemReason,
+ais.SubjectId AS SubjectId,
+(CASE WHEN SUM(CASE WHEN ai.ActionItemSubjectID IS NOT NULL THEN 1 ELSE NULL END)>0 THEN 1 ELSE 0 END) AS HasFlags
+FROM  `dataplatr-sandbox.Edw.TLAssist-ActionItem` ai
+JOIN  `dataplatr-sandbox.Edw.TLAssist-vActionItemSubject` ais
+ON ai.ActionItemSubjectID = ais.SubjectId
+WHERE
+  ai.InactiveInd = FALSE
+  AND ai.DataDate >= DATETIME_SUB(DATETIME_TRUNC(DATETIME_SUB(CURRENT_DATETIME(), INTERVAL 1 DAY), MONTH), INTERVAL 2 MONTH)
+  AND ai.DataDate < CURRENT_DATETIME()
+GROUP BY
+  ai.EmployeeId,
+  ai.DataDate,
+  ActionItemCategory,
+  ActionItemSubjectId,
+  ActionItemSubject,
+  Parent_Category,
+  ActionItemReason,
+  SubjectId),
+  
+EmpowerScorecard AS
+(SELECT
+  CAST(es.Year || RIGHT('00' || es.Month,2) || '01' AS INT64) AS DateId,
+  EmployeeNumber,
+  MIN(es.Tier) Tier
+FROM  `dataplatr-sandbox.Edw.TLAssist-EmpowerScorecardReview` es
+GROUP BY
+  CAST(es.Year || RIGHT('00' || es.Month,2) || '01' AS INT64),
+  EmployeeNumber),
+  
+Hours AS (
+  SELECT
+	  EPA.EmployeeNumber,
+	  KSS.APPLYDATE,
+	  SUM((CASE WHEN IFNULL(ovp.PdFlag, 'N') = 'Y' AND IFNULL(ovp.WorkFlag, 'N') = 'N' THEN KSS.TIMEINSECONDS ELSE 0 END)/3600) AS PaidNotAtWorkHours, 
+	  SUM((CASE WHEN (IFNULL(ovp.InitTrnFlag, 'N') = 'Y') OR (IFNULL(ovp.OnJobTrnFlag,'N') = 'Y') OR (IFNULL(ovp.UpTrnFlag,'N') = 'Y') THEN KSS.TIMEINSECONDS ELSE 0 END)/3600) AS TrainingAtWorkHours,
+	  SUM((CASE WHEN IFNULL(ovp.OtFlag,'N') = 'Y' AND IFNULL(ovp.PdFlag, 'N') = 'Y' THEN KSS.TIMEINSECONDS ELSE 0 END)/3600) AS OvertimePaidHours,
+	  SUM((CASE WHEN IFNULL(ovp.OtFlag,'N') = 'Y' THEN KSS.TIMEINSECONDS/3600   ELSE   0  END)) AS OvertimeHours
+	  
+  FROM
+	   `dataplatr-sandbox.Edw.Employee-PersonAssignment` EPA 
+	INNER JOIN
+	   `dataplatr-sandbox.EdwOds.Kronos-KronosStageSnapshot` KSS
+	ON
+	  EPA.EmployeeNumber = cast(KSS.PERSONNUM as string)
+	  AND cast(KSS.STARTDTM as datetime) BETWEEN EPA.EffectiveStartDate
+	  AND EPA.EffectiveEndDate
+	  AND KSS.PAYCODETYPE = 'P'
+	  AND cast(KSS.APPLYDATE as datetime) BETWEEN EPA.EffectiveStartDate
+	  AND EPA.EffectiveEndDate
+	  AND EPA.InactiveInd = FALSE
+	LEFT JOIN
+	  `dataplatr-sandbox.Edw.OvProdO-OvPayCds` ovp
+	ON
+	  ovp.PaycodeId = KSS.PAYCODEID
+	  where 
+	  cast(KSS.APPLYDATE as datetime) >= DATETIME_SUB(DATETIME_TRUNC(DATETIME_SUB(CURRENT_DATETIME(), INTERVAL 1 DAY), MONTH), INTERVAL 2 MONTH)
+	  AND cast(KSS.APPLYDATE as datetime) < CURRENT_DATETIME()
+	GROUP BY 
+	EPA.EmployeeNumber,
+	KSS.APPLYDATE),
+	
+    AgentInterval as (
+      Select
+adi.ParentSystemId,
+adi.SystemId,
+adi.EmployeeNumber,
+adi.EmployeeProjectId,
+adi.SwitchStartDate,
+adi.UtcDate,
+emp.PersonId,
+emp.EmployeeId,
+emp.FullName,
+Max(adi.SupervisorEmployeeNumber) SupervisorEmployeeNumber,
+Sum(adi.AllStaffTimeSecNumerator)  as AllStaffTimeSecNumerator,
+Sum(adi.AllWorkTimeSecNumerator)  as AllWorkTimeSecNumerator,
+Sum(adi.AllAgentUtilizationHoursNumerator)  as AllAgentUtilizationHoursNumerator,
+Sum(adi.InboundVoiceRoutedCSRAverageHandledTimeNumerator)  as InboundVoiceRoutedCSRAverageHandledTimeNumerator,
+Sum(adi.InboundVoiceRoutedCSRAverageHandledTimeDenominator)  as InboundVoiceRoutedCSRAverageHandledTimeDenominator,
+Sum(adi.AllCSRTransactionOccupancyNumerator)  as AllCSRTransactionOccupancyNumerator,
+Sum(adi.InboundRoutedHandledCallsNumerator)  as InboundRoutedHandledCallsNumerator,
+Sum(adi.AllCSRTransactionOccupancyDenominator)  as AllCSRTransactionOccupancyDenominator,
+Sum(adi.InboundCSRTransactionOccupancyDenominator)  as InboundCSRTransactionOccupancyDenominator,
+Sum(adi.InboundCSRTransactionOccupancyNumerator)  as InboundCSRTransactionOccupancyNumerator,
+Sum(adi.AllInChairOccupancyNumerator)  as AllInChairOccupancyNumerator,
+Sum(adi.AllInChairOccupancyDenominator)  as AllInChairOccupancyDenominator,
+sum(adi.AllTransferredCallsNumerator) as AllTransferredCallsNumerator,
+Sum(adi.InboundChatRoutedInteractionHandledCount)  as InboundChatRoutedInteractionHandledCount,
+Sum(adi.InboundChatRoutedInteractionHandledTime)  as InboundChatRoutedInteractionHandledTime,
+Sum(adi.InboundChatRoutedInteractionAbandonedCount)  as InboundChatRoutedInteractionAbandonedCount,
+Sum(adi.InboundSMSRoutedInteractionHandledCount)  as InboundSMSRoutedInteractionHandledCount,
+Sum(adi.OutboundSMSManualInteractionHandledCount)  as OutboundSMSManualInteractionHandledCount,
+Sum(adi.InboundSMSRoutedInteractionHandledTime)  as InboundSMSRoutedInteractionHandledTime,
+Sum(adi.InboundSMSRoutedInteractionNotificationTime)  as InboundSMSRoutedInteractionNotificationTime,
+Sum(adi.AllInChairOccupancyNumeratorClient)  as AllInChairOccupancyNumeratorClient,
+Sum(adi.AllInChairOccupancyDenominatorClient)  as AllInChairOccupancyDenominatorClient,
+Sum(adi.AllTransferredCallsNumeratorClient)  as AllTransferredCallsNumeratorClient,
+Sum(adi.AllVoiceTransferredCallsNumerator)  as AllVoiceTransferredCallsNumerator,
+Sum(adi.AllVoiceTransferredCallsNumeratorClient)  as AllVoiceTransferredCallsNumeratorClient,
+Sum(adi.OutboundVoiceManualCallsNumerator)  as OutboundVoiceManualCallsNumerator,
+Sum(adi.OutboundVoiceManualInteractionCommunicationTime)  as OutboundVoiceManualInteractionCommunicationTime,
+Sum(adi.OutboundVoiceManualInteractionAfterWorkTime)  as OutboundVoiceManualInteractionAfterWorkTime,
+Sum(adi.OutboundVoiceManualInteractionHoldTime)  as OutboundVoiceManualInteractionHoldTime,
+Sum(adi.OutboundVoiceAutoDialedInteractionHandledCount)  as OutboundVoiceAutoDialedInteractionHandledCount,
+Sum(adi.OutboundVoiceAutoDialedInteractionCommunicationTime)  as OutboundVoiceAutoDialedInteractionCommunicationTime,
+Sum(adi.OutboundVoiceAutoDialedInteractionHoldTime)  as OutboundVoiceAutoDialedInteractionHoldTime,
+Sum(adi.OutboundVoiceAutoDialedInteractionAfterWorkTime)  as OutboundVoiceAutoDialedInteractionAfterWorkTime,
+Sum(adi.AllNotReadyTime0)  as AllNotReadyTime0,
+Sum(adi.AllNotReadyTime1)  as AllNotReadyTime1,
+Sum(adi.AllNotReadyTime2)  as AllNotReadyTime2,
+Sum(adi.AllNotReadyTime3)  as AllNotReadyTime3,
+Sum(adi.AllNotReadyTime4)  as AllNotReadyTime4,
+Sum(adi.AllNotReadyTime5)  as AllNotReadyTime5,
+Sum(adi.AllNotReadyTime6)  as AllNotReadyTime6,
+Sum(adi.AllNotReadyTime7)  as AllNotReadyTime7,
+Sum(adi.AllNotReadyTime8)  as AllNotReadyTime8,
+Sum(adi.AllNotReadyTime9)  as AllNotReadyTime9,
+Sum(adi.AllNotReadyTime11)  as AllNotReadyTime11,
+Sum(adi.InboundVoiceRoutedInteractionCommunicationTime)  as InboundVoiceRoutedInteractionCommunicationTime,
+Sum(adi.InboundVoiceRoutedInteractionHoldTime)  as InboundVoiceRoutedInteractionHoldTime,
+Sum(adi.InboundVoiceRoutedInteractionAfterWorkTime)  as InboundVoiceRoutedInteractionAfterWorkTime,
+Sum(adi.InboundVoiceRoutedInteractionHandledTime)  as InboundVoiceRoutedInteractionHandledTime,
+Sum(adi.OutboundVoiceAutoDialedInteractionHandledTime)  as OutboundVoiceAutoDialedInteractionHandledTime,
+Sum(adi.OutboundVoiceManualInteractionHandledTime)  as OutboundVoiceManualInteractionHandledTime,
+Sum(adi.InboundVoiceRoutedIntervalNotificationTime)  as InboundVoiceRoutedIntervalNotificationTime,
+Sum(adi.AllIntervalAfterWorkTime)  as AllIntervalAfterWorkTime,
+Sum(adi.InboundVoiceRoutedIntervalHoldTime)  as InboundVoiceRoutedIntervalHoldTime,
+Sum(adi.InboundVoiceRoutedIntervalCommunicationTime)  as InboundVoiceRoutedIntervalCommunicationTime,
+Sum(adi.InboundVoiceRoutedInteractionHandledCount)  as InboundVoiceRoutedInteractionHandledCount,
+Sum(wfm.ScheduleTotalScheduledMinutes) AS ScheduleTotalScheduledMinutes,
+Sum(wfm.ScheduleLeaveOfAbsenceMinutes) AS ScheduleLeaveOfAbsenceMinutes
+
+
+from  `dataplatr-sandbox.Edw.Touch-factAgentInterval` adi
+JOIN    `dataplatr-sandbox.Edw.TLAssist-vEmployee` emp
+  ON    adi.EmployeeNumber  = emp.EmployeeNumber
+ LEFT JOIN  `dataplatr-sandbox.Edw.Wfm-FactScheduleInterval`  wfm
+  ON  wfm.OracleId = adi.EmployeeNumber
+	  and wfm.UtcStartDateTime = adi.UtcStartDateTime
+	  and wfm.InactiveInd = false
+
+WHERE
+  1=1
+  AND adi.UtcStartDateTime >= DATETIME_SUB(DATETIME_SUB(DATETIME_TRUNC(DATETIME_SUB(CURRENT_DATETIME(), INTERVAL 1 DAY), MONTH), INTERVAL 2 MONTH), INTERVAL 1 DAY)
+  AND adi.UtcStartDateTime < DATETIME_ADD(CURRENT_DATETIME(),INTERVAL 1 DAY)
+  AND adi.SwitchStartDateTime >= DATETIME_SUB(DATETIME_TRUNC(DATETIME_SUB(CURRENT_DATETIME(), INTERVAL 1 DAY), MONTH), INTERVAL 2 MONTH)
+  AND adi.SwitchStartDateTime < CURRENT_DATETIME()
+  AND adi.InactiveInd = false
+group by 
+adi.EmployeeNumber,
+adi.EmployeeProjectId,
+adi.SwitchStartDate,
+emp.EmployeeId,
+emp.FullName,
+adi.ParentSystemId,
+adi.SystemId,
+emp.PersonId,
+adi.UtcDate
+    )
+
+SELECT
+  *
+FROM (	
+	
+
+  SELECT
+    adi.ParentSystemId,
+    adi.SystemId,
+    adi.SwitchStartDate AS Date_Value,
+    DATETIME_TRUNC(adi.SwitchStartDate,WEEK(MONDAY)) AS Week_Date_Value,
+    DATETIME_TRUNC(adi.SwitchStartDate,MONTH) AS Month_Date_Value,
+    EXTRACT(YEAR
+    FROM
+      adi.SwitchStartDate) AS Year,
+    FORMAT_DATETIME('%b',adi.SwitchStartDate) Month_Name,
+    FORMAT_DATETIME('%Y',adi.SwitchStartDate) || '-' || FORMAT_DATETIME('%b',adi.SwitchStartDate) AS MonthName,
+    CAST(adi.EmployeeId AS STRING) || '-' || FORMAT_DATETIME('%Y%m%d', DATETIME_TRUNC(adi.SwitchStartDate,WEEK(MONDAY))) AS EmpWeek,
+    CAST(adi.EmployeeId AS STRING) || '-' || FORMAT_DATETIME('%Y%m%d', DATETIME_TRUNC(adi.SwitchStartDate,MONTH)) AS EmpMonth,
+    COALESCE(CAST(adi.EmployeeId AS STRING) || '-' || FORMAT_DATETIME('%Y%m%d', DATETIME_TRUNC(adi.SwitchStartDate,MONTH)) || '-' || sup.EmployeeNumber || '-' || mgr.EmployeeNumber || '-1','') AS AgentMonthlyKey,
+    COALESCE(prj.EVP,'') AS EVP,
+    COALESCE(prj.SVP,'') AS SVP,
+    COALESCE(prj.VP,'') AS VP,
+    COALESCE(prj.ED,'') AS ED,
+    COALESCE(prj.ParentClientDescription,'') AS Parent_Client,
+    COALESCE(prj.ParentClientCode,'') AS Parent_Client_Code,
+    COALESCE(prj.ClientDescription,'') AS Client,
+    COALESCE(prj.ClientCode,'') AS Client_Code,
+    COALESCE(prj.ProgramDescription,'') AS Program,
+    COALESCE(prj.ProgramCode,'') AS Program_Code,
+    COALESCE(prj.ProjectDescription,'') AS PROJECT,
+    COALESCE(prj.ProjectCode,'') AS Project_Code,
+    COALESCE(loc.RegionName, '') AS Region,
+    COALESCE(loc.RegionCode, '') AS Region_Code,
+    COALESCE(loc.CountryName, '') AS Country,
+    COALESCE(loc.CountryCode, '') AS Country_Code,
+    COALESCE(loc.SiteName, '') AS Site,
+    loc.SiteCode AS Site_Code,
+    COALESCE(ao.PortfolioLead,'') AS PortfolioLead,
+    COALESCE(adi.EmployeeId, '') AS EmployeeId, 
+    COALESCE(adi.EmployeeNumber, '') AS Employee_Number,
+    COALESCE(adi.FullName, '') AS Employee_Name,
+    COALESCE(sup.EmployeeNumber, '') AS Supervisor_Oracle_ID,
+    COALESCE(CONCAT(sup.FirstName, ' ', sup.MiddleName, ' ', sup.LastName), '') AS Supervisor_Name,
+    COALESCE(sup.PersonGuId, '') AS SupervisorEmployeeId,
+   COALESCE(mgr.EmployeeNumber,'') AS Manager_Oracle_ID,
+    COALESCE(mgr.EmployeeNumber,'') AS MgrEmp_No,
+    COALESCE(mgr.FullName,'') AS Manager_Name,
+    IF (pay.PaidAtWorkHours is not null AND (adi.AllStaffTimeSecNumerator/3600) > (pay.PaidAtWorkHours/50) AND pay.PaidAtWorkHours > 0 ,1,null) as NRP_Eligibility,
+    LEFT((CAST(adi.EmployeeId AS STRING) || '-' || FORMAT_DATETIME('%Y%m%d', DATETIME_TRUNC(adi.SwitchStartDate,DAY))),LENGTH((CAST(adi.EmployeeId AS STRING) || '-' || FORMAT_DATETIME('%Y%m%d', DATETIME_TRUNC(adi.SwitchStartDate,DAY))))-2) || '01' AS EmpMonthKey,
+    CAST(adi.EmployeeId AS STRING) || '-' || FORMAT_DATETIME('%Y%m%d', DATETIME_TRUNC(adi.SwitchStartDate,DAY))  AS EmpDay,
+    (CASE when atr.ProductionFlag = 'Yes' then 1 else 0 end ) AS In_Production,
+    atr.ProductionStartDate AS Production_Start_Date,
+    COALESCE(job.JobCode, '') AS Job_Code,
+    COALESCE(job.JobStaffingRatio,'') AS Job_Staffing_Ratio,
+    COALESCE(job.JobTitle, '') AS Job_Title,
+    COALESCE(job.JobFamily, '') AS Job_Family,
+    (CASE
+        WHEN pay.PaidAtWorkHours <=0 THEN 0
+      ELSE
+      pay.PaidAtWorkHours
+    END
+      ) AS Paid_At_Work_Hours,
+    (CASE
+        WHEN pay.PaidAtWorkHours <=0 THEN 0
+      ELSE
+      pay.PaidAtWorkHours
+    END
+      ) * 60 AS Paid_At_Work_Minutes,
+    FLOOR((CASE
+          WHEN pay.PaidAtWorkHours <=0 THEN 0
+        ELSE
+        pay.PaidAtWorkHours
+      END
+        )*15/4) AS Paid_Break_At_Work_Mins,
+    (CASE
+        WHEN pay.PaidAtWorkHours <=0 THEN 0
+      ELSE
+      pay.PaidAtWorkHours
+    END
+      )-(FLOOR((CASE
+            WHEN pay.PaidAtWorkHours <=0 THEN 0
+          ELSE
+          pay.PaidAtWorkHours
+        END
+          )*15/4)/60) AS Kronos_Work_Time_Hrs,
+     (adi.AllStaffTimeSecNumerator/3600) AS Staff_Time_Hrs,
+     (adi.AllWorkTimeSecNumerator/3600) AS Work_Time_Hrs,
+    (CASE
+        WHEN ((CASE
+            WHEN adi.AllStaffTimeSecNumerator<adi.AllWorkTimeSecNumerator THEN (adi.AllWorkTimeSecNumerator/3600)
+          ELSE
+          (adi.AllStaffTimeSecNumerator/3600)
+        END
+          )-((adi.AllNotReadyTime1+adi.AllNotReadyTime2+adi.AllNotReadyTime6)/3600)) < 0 THEN 0
+      ELSE
+      ((CASE
+            WHEN adi.AllStaffTimeSecNumerator<adi.AllWorkTimeSecNumerator THEN (adi.AllWorkTimeSecNumerator/3600)
+          ELSE
+          (adi.AllStaffTimeSecNumerator/3600)
+        END
+          )-((adi.AllNotReadyTime1+adi.AllNotReadyTime2+adi.AllNotReadyTime6)/3600))
+    END
+      ) AS Switch_Work_Time_Hrs,
+    CASE
+      WHEN (((CASE
+            WHEN pay.PaidAtWorkHours <=0 THEN 0
+          ELSE
+          pay.PaidAtWorkHours
+        END
+          )-(FLOOR((CASE
+                WHEN pay.PaidAtWorkHours <=0 THEN 0
+              ELSE
+              pay.PaidAtWorkHours
+            END
+              )*15/4)/60)) - (CASE
+          WHEN ((CASE
+              WHEN adi.AllStaffTimeSecNumerator<adi.AllWorkTimeSecNumerator THEN (adi.AllWorkTimeSecNumerator/3600)
+            ELSE
+            (adi.AllStaffTimeSecNumerator/3600)
+          END
+            )-((adi.AllNotReadyTime1+adi.AllNotReadyTime2+adi.AllNotReadyTime6)/3600)) < 0 THEN 0
+        ELSE
+        ((CASE
+              WHEN adi.AllStaffTimeSecNumerator<adi.AllWorkTimeSecNumerator THEN (adi.AllWorkTimeSecNumerator/3600)
+            ELSE
+            (adi.AllStaffTimeSecNumerator/3600)
+          END
+            )-((adi.AllNotReadyTime1+adi.AllNotReadyTime2+adi.AllNotReadyTime6)/3600))
+      END
+        )) <0 THEN 0
+    ELSE
+    (((CASE
+            WHEN pay.PaidAtWorkHours <=0 THEN 0
+          ELSE
+          pay.PaidAtWorkHours
+        END
+          )-(FLOOR((CASE
+                WHEN pay.PaidAtWorkHours <=0 THEN 0
+              ELSE
+              pay.PaidAtWorkHours
+            END
+              )*15/4)/60)) - (CASE
+          WHEN ((CASE
+              WHEN adi.AllStaffTimeSecNumerator<adi.AllWorkTimeSecNumerator THEN (adi.AllWorkTimeSecNumerator/3600)
+            ELSE
+            (adi.AllStaffTimeSecNumerator/3600)
+          END
+            )-((adi.AllNotReadyTime1+adi.AllNotReadyTime2+adi.AllNotReadyTime6)/3600)) < 0 THEN 0
+        ELSE
+        ((CASE
+              WHEN adi.AllStaffTimeSecNumerator<adi.AllWorkTimeSecNumerator THEN (adi.AllWorkTimeSecNumerator/3600)
+            ELSE
+            (adi.AllStaffTimeSecNumerator/3600)
+          END
+            )-((adi.AllNotReadyTime1+adi.AllNotReadyTime2+adi.AllNotReadyTime6)/3600))
+      END
+        ))
+  END
+    AS WTD_Minute,
+    (adi.ScheduleTotalScheduledMinutes /60 ) AS Total_Scheduled_Hrs,
+    (adi.ScheduleLeaveOfAbsenceMinutes /60 ) AS Absence_Hrs,
+    krn.LoginDateTime,
+    krn.LogoutDateTime,
+    krn.WorkTime,
+    krn.PaidTime,
+    krn.SpanOfTime,
+    krn.PaidBreakTime,
+    krn.UnpaidBreakTime,
+    krn.CSRDayLoginTimeRaw,
+    krn.CSRDayLogoutTimeRaw,
+    krn.CSRDayLoginTime,
+    krn.CSRDayLogoutTime,
+    krn.CSRWorkSeconds,
+    krn.CSRWorkHours,
+    krn.LILODeltaSec AS LILO_Delta_Sec,
+    krn.LILODeltaMin AS LILO_Delta_Min,
+    CASE
+      WHEN krn.LILODeltaMin IS NULL THEN 0
+    ELSE
+    1
+  END
+    AS LILO_Delta_Days,
+    krn.LILODeltaMin AS Work_Time_Delta_KvS,
+    CAST(DATE_DIFF(krn.CSRDayLoginTimeRaw,krn.LoginDateTime,SECOND) AS NUMERIC)/60 AS LoginVariance,
+    CAST(DATE_DIFF(krn.LogoutDateTime,krn.CSRDayLogoutTime,SECOND) AS NUMERIC)/60 AS LogoutVariance,
+    COALESCE(ade.ECHier,'') ECHier,
+    DATETIME(ade.TerminationDate) AS Termination_Date,
+    COALESCE(adsup.Email,'') AS SupEmail,
+    COALESCE(admgr.Email,'') AS MgrEmail,
+    (COALESCE(ais.EmpowerScorecardReviewFlag,0) + COALESCE(ais.EmpowerPayoutApprovalFlag,0) + COALESCE(ais.EmpowerPayoutDisputeFlag,0) + COALESCE(ais.EmpowerCAPsFlag,0) + COALESCE(ais.AttitionEarlyWarningFlag,0) + COALESCE(ais.EmpowerPerformanceDropFlag,0) + COALESCE(ais.OvertimeUnapprovedFlag,0) + COALESCE(ais.OvertimeProjectedFlag,0) + COALESCE(ais.NHTPSurveyParticipationFlag,0) + COALESCE(ais.KronosTimecardApprovalFlag,0) + COALESCE(ais.SAFECourseCompletionFlag,0) + COALESCE(ais.CodeofEthicsCourseCompletionFlag,0) + COALESCE(ais.AHTFlag,0) + COALESCE(ais.KronosvsSwitchFlag,0) + COALESCE(ais.NRPAlertsFlag,0) + COALESCE(ais.QAFlag,0) + COALESCE(ais.ReliabilityFlag,0) + COALESCE(ais.TransfersFlag,0) + COALESCE(ais.AnniversaryFlag,0) + COALESCE(ais.BirthdayFlag,0) + COALESCE(ais.QARecognitionFlag,0) + COALESCE(ais.TransferRecognitionFlag,0) + COALESCE(ais.Tier1RecognitionFlag,0)) AS Action_Items,
+    COALESCE((CASE
+          WHEN (ais.ActionItemSubjectID=1) THEN 'Scorecard not reviewed'
+          WHEN (ais.ActionItemSubjectID=2) THEN 'Payout not approved'
+          WHEN (ais.ActionItemSubjectID=3) THEN 'Payout disputed'
+          WHEN (ais.ActionItemSubjectID=4) THEN 'Less than 3 CAP sessions in month'
+          WHEN (ais.ActionItemSubjectID=5) THEN 'High Risk Agent'
+          WHEN (ais.ActionItemSubjectID=6) THEN 'Performance Tier dropped'
+          WHEN (ais.ActionItemSubjectID=7) THEN 'Unapproved Overtime worked'
+          WHEN (ais.ActionItemSubjectID=8) THEN 'Overtime projected'
+          WHEN (ais.ActionItemSubjectID=9) THEN 'NHTP survey not completed'
+          WHEN (ais.ActionItemSubjectID=10) THEN 'Kronos Timecard not approved'
+          WHEN (ais.ActionItemSubjectID=11) THEN 'S.A.F.E. Course not Completed'
+          WHEN (ais.ActionItemSubjectID=12) THEN 'Code of Ethics Course not Completed'
+          WHEN (ais.ActionItemSubjectID=101) THEN ais.ActionItemReason
+          WHEN (ais.ActionItemSubjectID=102) THEN ais.ActionItemReason
+          WHEN (ais.ActionItemSubjectID=103) THEN 'NRP for Previous Weeks'
+          WHEN (ais.ActionItemSubjectID=104) THEN ais.ActionItemReason
+          WHEN (ais.ActionItemSubjectID=105) THEN ais.ActionItemReason
+          WHEN (ais.ActionItemSubjectID=106) THEN ais.ActionItemReason
+          WHEN (ais.ActionItemSubjectID=201) THEN ais.ActionItemReason
+          WHEN (ais.ActionItemSubjectID=202) THEN ais.ActionItemReason
+          WHEN (ais.ActionItemSubjectID=203) THEN 'Top Scorer for QA'
+          WHEN (ais.ActionItemSubjectID=204) THEN 'Top Scorer for Transfer'
+          WHEN (ais.ActionItemSubjectID=205) THEN 'Tier 1 Recognition'
+        ELSE
+        NULL
+      END
+        ),'') AS ActionItemRowText,
+    COALESCE(CASE
+        WHEN ais.SubjectId=101 THEN 'AHT'
+        WHEN ais.SubjectId=104 THEN 'QA'
+        WHEN ais.SubjectId=106 THEN 'Transfer'
+        WHEN ais.SubjectId=201 THEN 'Anniversary, ' || ade.Anniversary
+      ELSE
+      ais.ActionItemReason
+    END
+      ,'') AS ActionItemReason,
+    COALESCE(ais.ActionItemSubject, '') AS ActionItemSubject,
+    COALESCE(ais.ActionItemSubjectId,0) AS ActionItemSubjectId,
+    COALESCE(ais.Parent_Category,'') AS ActionItemType,
+    ais.ActionItemCategory AS ActionItemCategory,
+    CASE
+      WHEN ais.ActionItemSubjectId IS NULL THEN 1
+    ELSE
+    0
+  END
+    AS MetricFactor,
+    adi.AllAgentUtilizationHoursNumerator AS AgentUtilizationNumerator,
+    ow.OTWApprovedOvertimeHours AS ApprovedOvertimeHours,
+    ow.OTWApprovedOvertimeMinutes AS ApprovedOvertimeMinutes,
+    COALESCE(ade.Birthday,'') AS Birthday,
+    adi.InboundVoiceRoutedCSRAverageHandledTimeDenominator AS CSRAverageHandleTimeDenominator,
+    adi.InboundVoiceRoutedCSRAverageHandledTimeNumerator AS CSRAverageHandleTimeNumerator,
+    cast (adi.AllCSRTransactionOccupancyDenominator as INTEGER) AS CSRCombinedPhoneOccupancyDenominator,
+    cast (adi.AllCSRTransactionOccupancyNumerator as INTEGER) AS CSRCombinedPhoneOccupancyNumerator,
+    cast (adi.InboundRoutedHandledCallsNumerator as INTEGER) AS CSRHandledCalls,
+    cast (adi.InboundCSRTransactionOccupancyDenominator as INTEGER) AS CSRPhoneOccupancyDenominator,
+    cast (adi.InboundCSRTransactionOccupancyNumerator as INTEGER) AS CSRPhoneOccupancyNumerator,
+    ade.HireDate AS HireDate,
+    cast (adi.AllInChairOccupancyDenominator as INTEGER) AS InChairOccupancyDenominator,
+    cast (adi.AllInChairOccupancyNumerator as INTEGER) AS InChairOccupancyNumerator,
+    COALESCE(cast(job.JobID as String),'') AS JobID,
+    COALESCE(cast(loc.IORGLLocationId as String),'') AS LastGLLocationID,
+    CASE WHEN
+      (IF (pay.PaidAtWorkHours is not null AND (adi.AllStaffTimeSecNumerator/3600) > (pay.PaidAtWorkHours/50) AND pay.PaidAtWorkHours > 0 ,1,null)) = 1 THEN
+       (adi.AllInChairOccupancyNumerator/3600)
+    ELSE
+    NULL
+  END
+    AS NRPInChairOccupancyNumerator,
+    CASE
+      WHEN (IF (pay.PaidAtWorkHours is not null AND (adi.AllStaffTimeSecNumerator/3600) > (pay.PaidAtWorkHours/50) AND pay.PaidAtWorkHours > 0 ,1,null)) =1 THEN hr.TrainingAtWorkHours
+    ELSE
+    NULL
+  END
+    AS NRPTrainingHours,
+    CASE
+      WHEN  (IF (pay.PaidAtWorkHours is not null AND (adi.AllStaffTimeSecNumerator/3600) > (pay.PaidAtWorkHours/50) AND pay.PaidAtWorkHours > 0 ,1,null)) =1 THEN (CASE
+        WHEN pay.PaidAtWorkHours <=0 THEN 0
+      ELSE
+      pay.PaidAtWorkHours
+    END
+      )
+    ELSE
+    NULL
+  END
+    AS NRPUtililizationDenominator,
+    COALESCE(sup.EmployeeNumber,'') AS OracleID,
+    hr.OvertimeHours AS OvertimeHours,
+    ow.OTWOvertimeHours AS OvertimeHoursForApproval,
+    ow.OTWOvertimeMinutes AS OvertimeMinutes,
+    hr.OvertimePaidHours AS OvertimePaidHours,
+    os.OTSOvertimeScheduledHours AS OvertimeScheduledHours,
+    hr.PaidNotAtWorkHours AS PaidNotAtWorkHours,
+    COALESCE(cast(adi.EmployeeProjectId as String),'') AS ProjectID, 
+    qas.MaximumScore AS QADenominator,
+    qas.EvalCount AS QAEvaluationCount,
+    qas.RawScore AS QANumerator,
+    qas.RawScore AS QATotalRaw,
+    COALESCE(adsup.SAMAccounts,'') AS SAMAccounts,
+	(wfmadh.ComplianceSeconds / 3600) as  ScheduleAdherenceNumeratorHours,					
+    hr.OvertimeHours+os.OTSTotalScheduledHours AS TotalScheduledHoursWithOvertime,
+    hr.TrainingAtWorkHours AS TrainingAtWorkHours,
+    adi.AllTransferredCallsNumerator AS TransferCalls,
+    ow.OTWUnapprovedOvertimeHours AS UnapprovedOvertimeHours,
+    ow.OTWUnapprovedOvertimeMinutes AS UnapprovedOvertimeMinutes,
+    COALESCE(adsup.UserPrincipalName, '') AS UserPrincipalName,
+    COALESCE(ais.HasFlags,0) AS HasFlags,
+    (CASE
+        WHEN LILODeltaMin IS NULL THEN 0
+      ELSE
+      1
+    END
+      ) AS LILO_Delta_Min_Cntr,
+    COALESCE(CAST(esr.Tier AS STRING),'') AS EmpowerTier,
+	adi.InboundChatRoutedInteractionHandledCount as ChatHandledCountNumerator ,
+	adi.InboundChatRoutedInteractionHandledTime as ChatHandledTimeNumerator ,
+	adi.InboundChatRoutedInteractionHandledTime as AverageChatHandledTimeNumerator ,
+	adi.InboundChatRoutedInteractionHandledCount as AverageChatHandledTimeDenominator ,
+	adi.InboundChatRoutedInteractionAbandonedCount as ChatAbandonedCountNumerator ,
+	adi.InboundSMSRoutedInteractionHandledCount as SMSHandledCountNumerator ,
+	adi.OutboundSMSManualInteractionHandledCount as SMSOutboundCountNumerator ,
+	adi.InboundSMSRoutedInteractionHandledTime as SMSHandledTimeNumerator ,
+	adi.InboundSMSRoutedInteractionNotificationTime as SMSAcceptTimeNumerator ,
+	adi.InboundSMSRoutedInteractionHandledTime as AverageSMSHandledTimeNumerator ,
+	adi.InboundSMSRoutedInteractionHandledCount as AverageSMSHandledTimeDenominator , 
+	adi.InboundSMSRoutedInteractionNotificationTime as  AverageSMSAcceptTimeNumerator,
+  adi.AllInChairOccupancyNumeratorClient as InChairOccupancyNumeratorClient,
+  adi.AllInChairOccupancyDenominatorClient as InChairOccupancyDenominatorClient,
+  adi.AllTransferredCallsNumeratorClient as TransferCallsClient,
+  adi.AllVoiceTransferredCallsNumerator  as VoiceTransferCallsNumerator,
+  adi.AllVoiceTransferredCallsNumeratorClient as VoiceTransferCallsNumeratorClient,
+  adi.InboundVoiceRoutedInteractionCommunicationTime,
+  adi.InboundVoiceRoutedInteractionHandledTime,
+  adi.InboundVoiceRoutedInteractionHoldTime,
+  adi.InboundVoiceRoutedInteractionAfterWorkTime,
+  adi.OutboundVoiceManualCallsNumerator,
+  adi.OutboundVoiceManualInteractionCommunicationTime,
+  adi.OutboundVoiceManualInteractionHandledTime,
+  adi.OutboundVoiceManualInteractionAfterWorkTime,
+  adi.OutboundVoiceManualInteractionHoldTime,
+  adi.OutboundVoiceAutoDialedInteractionHandledCount,
+  adi.OutboundVoiceAutoDialedInteractionCommunicationTime,
+  adi.OutboundVoiceAutoDialedInteractionHoldTime,
+  adi.OutboundVoiceAutoDialedInteractionAfterWorkTime,
+  adi.OutboundVoiceAutoDialedInteractionHandledTime,
+	adi.AllNotReadyTime0 as AUX0TMCSR,
+    adi.AllNotReadyTime1 as AUX1TMCSR,
+    adi.AllNotReadyTime2 as AUX2TMCSR,
+    adi.AllNotReadyTime3 as AUX3TMCSR,
+    adi.AllNotReadyTime4 as AUX4TMCSR,
+    adi.AllNotReadyTime5 as AUX5TMCSR,
+    adi.AllNotReadyTime6 as AUX6TMCSR,
+    adi.AllNotReadyTime7 as AUX7TMCSR,
+    adi.AllNotReadyTime8 as AUX8TMCSR,
+    adi.AllNotReadyTime9 as AUX9TMCSR,
+    adi.AllNotReadyTime11 as  AUX11TMCSR,
+    adi.InboundVoiceRoutedInteractionCommunicationTime as CSRACDTM,
+    adi.InboundVoiceRoutedInteractionHoldTime as CSRHOLDACDTM,
+    adi.InboundVoiceRoutedInteractionAfterWorkTime as CSRCMSACWTIME,
+    adi.InboundVoiceRoutedInteractionHandledTime as CSRHDLTM,
+    0 as CSRAUXIBTM,
+    0 as CSRAUTOOUTCLSTM,
+    adi.OutboundVoiceAutoDialedInteractionHandledTime as CSRPREVWCLSTM,
+    adi.OutboundVoiceManualInteractionHandledTime as CSRAGNTOUTTM,
+    adi.InboundVoiceRoutedIntervalNotificationTime as CSRIRNGTIME,
+    adi.AllIntervalAfterWorkTime as CSRACWTM,
+    0 as CSRDAACDTIME,
+    adi.InboundVoiceRoutedIntervalHoldTime as CSRIACDOTHERTIME,
+    0 as CSRACWIBTM,
+    0 as CSRACWOBTM,
+    0 as CSRIDAACWTIME,
+    adi.InboundVoiceRoutedIntervalCommunicationTime as CSRIACDTIME,
+    0 as CSRIACDAUXINTIME,
+    0 as CSRIACDAUXOUTTIME,
+    0 as CSRIACWINTIME,
+    0 as CSRIACWOUTTIME,
+    0 as CSRIDAACDTIME,
+    adi.InboundVoiceRoutedInteractionHandledCount as CSRNCH,
+    0 as CSRDAACDCALLS,
+    adi.OutboundVoiceAutoDialedInteractionHandledCount as CSRPREVWCLS,
+    0 as CSRAUTOOUTCLS, 
+    SESSION_USER() AS CreateBy,
+    CURRENT_TIMESTAMP() AS CreateDate,
+    'Dataform' AS CreateProcess,
+    SESSION_USER() AS UpdateBy,
+    CURRENT_TIMESTAMP() AS UpdateDate,
+    'Dataform' AS UpdateProcess,
+    FALSE AS InactiveInd,
+    CAST(NULL AS TimeStamp) AS InactiveDate,
+    '' AS InactiveReason,
+    SESSION_USER() AS LoadBy,
+    CURRENT_TIMESTAMP() AS LoadDate,
+    'Dataform' AS LoadProcess,
+    ROW_NUMBER() OVER (PARTITION BY adi.EmployeeNumber, adi.SwitchStartDate ) AS RN
+    FROM
+    AgentInterval adi
+    LEFT JOIN  `dataplatr-sandbox.Edw.Production-Attrition_CC_IOR` atr
+		ON atr.EmployeeNumber = adi.EmployeeNumber
+		and atr.CalendarDate = adi.SwitchStartDate
+		and atr.Type = 'Headcount Daily'
+		and atr.InactiveInd = false
+  LEFT JOIN
+   `dataplatr-sandbox.Edw.TLAssist-vProject`   prj
+  ON
+    adi.EmployeeProjectId = prj.ProjectId 		
+  LEFT JOIN
+    `dataplatr-sandbox.EdwBI.Operations-vAccountOwnership`  ao
+  ON
+    prj.ClientCode = ao.ClientCode
+	and atr.ClientOwnerRegionId = ao.ClientOwnerRegionId
+    AND ((DATETIME_TRUNC(cast(adi.SwitchStartDate as datetime), MONTH)) BETWEEN ao.EffectiveStartDate
+      AND ao.EffectiveEndDate)
+  LEFT JOIN
+    `dataplatr-sandbox.Edw.TLAssist-vLocation` loc
+  ON
+    atr.GLLocationCode = loc.GLLocationCode
+  LEFT JOIN  `dataplatr-sandbox.Edw.TLAssist-vJob` job
+  ON
+    atr.JobCode = job.JobCode
+  LEFT JOIN
+    `dataplatr-sandbox.Edw.Employee-PersonAssignment`  sup
+  ON
+    adi.SupervisorEmployeeNumber = sup.EmployeeNumber
+	and adi.SwitchStartDate between sup.EffectiveStartDate and sup.EffectiveEndDate
+	and sup.InactiveInd = false
+  LEFT JOIN
+     `dataplatr-sandbox.Edw.TLAssist-vEmployee` mgr
+  ON
+  sup.SupervisorEmployeeNumber = mgr.EmployeeNumber
+ LEFT JOIN  `dataplatr-sandbox.EdwBI.Employee-PayCodeHours` pay
+  ON  adi.EmployeeNumber = pay.EmployeeNumber 
+  AND adi.SwitchStartDate between pay.StartDateTime and pay.EndDateTime
+  LEFT  JOIN  `dataplatr-sandbox.Edw.Wfm-factScheduleAdherenceInterval` wfmadh
+  ON cast(wfmadh.EmployeeId as String) = adi.PersonId  
+  AND date(wfmadh.UTCDateTime) = adi.UtcDate
+  AND wfmadh.InactiveInd = false
+  LEFT JOIN
+    QAEvaluation qas
+  ON
+    adi.SwitchStartDate = qas.DateValue
+    AND adi.EmployeeNumber = qas.EmployeeNumber
+  LEFT JOIN
+    OvertimeScheduled os
+  ON
+    adi.SwitchStartDate = os.DateValue
+    AND adi.EmployeeId = os.EmployeeId
+  LEFT JOIN
+    OvertimeWorked ow
+  ON
+    adi.SwitchStartDate = ow.DateValue
+    AND adi.EmployeeId = ow.EmployeeId
+  LEFT JOIN
+    Kronos krn
+  ON
+    adi.SwitchStartDate = cast(krn.DateValue as date)
+    AND adi.EmployeeNumber = krn.EmployeeNumber
+  LEFT JOIN
+    Employee ade
+  ON
+    adi.EmployeeId = ade.EmployeeId
+  LEFT JOIN
+    Supervisor adsup
+  ON
+    sup.PersonGuId = adsup.EmployeeId
+  LEFT JOIN
+    Manager admgr
+  ON
+    mgr.EmployeeId = admgr.EmployeeId
+  LEFT JOIN
+    ActionItems ais
+  ON
+    adi.EmployeeId = ais.EmployeeId
+    AND adi.SwitchStartDate = date(ais.DataDate)
+  LEFT JOIN
+    EmpowerScorecard esr
+  ON
+    esr.EmployeeNumber = adi.EmployeeNumber
+    AND esr.DateId = CAST(FORMAT_DATETIME('%Y%m%d',DATETIME_TRUNC(adi.SwitchStartDate, MONTH)) AS INT64)
+  LEFT JOIN Hours hr
+  ON hr.EmployeeNumber = adi.EmployeeNumber and cast(adi.SwitchStartDate as timestamp) = hr.APPLYDATE
+  )a
+WHERE a.RN = 1

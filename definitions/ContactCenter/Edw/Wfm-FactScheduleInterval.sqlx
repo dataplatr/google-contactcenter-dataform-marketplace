@@ -1,0 +1,390 @@
+config {
+  type: "table",
+  schema: "Edw",
+   dependencies: ["Wfm-factScheduleStateInterval"],
+  tags: ["Wfm-FactScheduleInterval"]
+  }
+      WITH combined_employee_xref AS
+        (SELECT 
+          'EWFM' SystemTypeCode,
+          systemId,
+          SAFE_CAST(EmployeeExternalKey AS String) EmployeeCode,
+          pla.id EmployeeNumber,
+          cast('1900-01-01' AS datetime)EffectiveStartDate,
+          cast('2099-01-01' AS datetime) EffectiveEndDate
+         FROM 
+          `EdwOds.Wfm-EwfmEmployee` pla
+         WHERE NOT InactiveInd
+         UNION ALL 
+         SELECT 
+          'External' SystemTypeCode,
+          SubSystemId AS SystemId,
+          TRIM(upper(logonId)) EmployeeCode,
+          pl.EmployeeNumber,
+          EffectiveStartDate,
+          EffectiveEndDate
+         FROM 
+          `Edw.Employee-PersonLogonId` pl
+         WHERE NOT InactiveInd )
+      , 
+      ScheduleStateIntervalAgg AS 
+      (
+      SELECT 
+        wfm.SystemId AS SystemId,
+        sy.SystemCode AS SystemCode,
+        sy.SystemName AS SystemName,
+        wfm.ParentSystemId AS ParentSystemId,
+        psy.SystemCode AS ParentSystemCode,
+        psy.SystemName AS ParentSystemName,
+        DATETIME(wfm.ScheduleDate) AS LocalDateTime,
+        CASE
+            WHEN sy.TimeZoneOffset IS NOT NULL
+                 AND sy.TimeZoneOffset != '0.00' THEN 'UTC'||replace(cast(sy.TimeZoneOffset as string), '.', ':')
+            WHEN sy.TimeZoneOffset = '0.00' THEN 'UTC+'||replace(cast(sy.TimeZoneOffset as string), '.', ':')
+            ELSE cast(sy.TimeZoneOffset as string)
+        END AS SrcTimeZone, --check
+        EXTRACT(DATE FROM wfm.UTCScheduleTime) AS UtcDate,
+        (SAFE_CAST(FORMAT_DATE('%Y%m%d', wfm.UTCScheduleTime) AS INT64)) AS UtcStartDateId, --min
+        (SAFE_CAST(FORMAT_TIMESTAMP('%H%M', wfm.UTCScheduleTime) AS INT64)) AS UtcStartIntervalId, --min
+        (wfm.UTCScheduleTime) AS UtcStartDateTime,-- min
+        (SAFE_CAST(FORMAT_DATE('%Y%m%d', TIMESTAMP_ADD(UTCScheduleTime , INTERVAL IntervalLength MINUTE)) AS INT64)) AS UtcEndDateId,
+        (SAFE_CAST(FORMAT_TIMESTAMP('%H%M', TIMESTAMP_ADD(UTCScheduleTime , INTERVAL IntervalLength MINUTE)) AS INT64)) AS UtcEndIntervalId,
+        (TIMESTAMP_ADD(UTCScheduleTime , INTERVAL IntervalLength MINUTE)) AS UtcEndDateTime,-- max
+        DATETIME(wfm.ScheduleDate) AS SystemDateTime,
+        coalesce(xref.EmployeeNumber,cast (wfm.EmployeeId as string)) AS OracleId,
+        COALESCE(epa.PersonGuId, '0') AS PersonGuId,
+        COALESCE(epa.SupervisorEmployeeNumber, '0') AS SupervisorOracleId,
+        COALESCE(epa.SupervisorGuid, '0') AS SupervisorGuid,
+        epa.GeoLocationId AS LocationId,
+        epa.ParentClientId AS ParentClientId,
+        epa.ClientId AS ClientId,
+        tz.TimeZoneId AS TimeZoneId,
+        tz.TimeZoneCode AS TimeZoneCode,
+        tz.TimeZoneName AS TimeZoneName,
+        tz.TimeZoneOffset AS TimeZoneOffset,
+        wfm.IntervalLength,
+        SUM(IF(spr.SuperStateCode='99999', wfm.Duration, 0)) AS UNK_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - ATO_HHS', wfm.Duration, 0)) AS ATO_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - BRK_HHS', wfm.Duration, 0)) AS BRK_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - BVMT_HHS', wfm.Duration, 0)) AS BVMT_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - LATE_HHS', wfm.Duration, 0)) AS LATE_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - LNCH_HHS', wfm.Duration, 0)) AS LNCH_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - LOA_HHS', wfm.Duration, 0)) AS LOA_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - MEET_HHS', wfm.Duration, 0)) AS MEET_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - MOPD_HHS', wfm.Duration, 0)) AS MOPD_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - NCNS_HHS', wfm.Duration, 0)) AS NCNS_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - NORPT_HHS', wfm.Duration, 0)) AS NORPT_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - OVERTM_HHS', wfm.Duration, 0)) AS OVERTM_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - PD_HOL_HHS', wfm.Duration, 0)) AS PD_HOL_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - PRJ_HHS', wfm.Duration, 0)) AS PRJ_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - PTOP_HHS', wfm.Duration, 0)) AS PTOP_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - PTOU_HHS', wfm.Duration, 0)) AS PTOU_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - SICK_HHS', wfm.Duration, 0)) AS SICK_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - SUSP_HHS', wfm.Duration, 0)) AS SUSP_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - TERM_HHS', wfm.Duration, 0)) AS TERM_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - TGAT_HHS', wfm.Duration, 0)) AS TGAT_HHS,
+        SUM(CASE
+                WHEN spr.SuperStateCode IN ('AGG_GRP - TRNG_HHS', 'AGG_GRP - UPTRNNONBILL_HHS', 'AGG_GRP - UPTRNBILL_HHS', 'AGG_GRP - NHTRNBILL_HHS', 'AGG_GRP -    NHTRNNONBILL_HHS')THEN wfm.Duration
+                ELSE 0
+            END) AS TRNG_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - UNATO_HHS', wfm.Duration, 0)) AS UNATO_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - UNDER_HHS', wfm.Duration, 0)) AS UNDER_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - VACN_HHS', wfm.Duration, 0)) AS VACN_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - WORK', wfm.Duration, 0)) AS WORK_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - JURY_HHS', wfm.Duration, 0)) AS JURY_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - MOUP_HHS', wfm.Duration, 0)) AS MOUP_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - OVERTMBILL_HHS', wfm.Duration, 0)) AS OVERTMBILL_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - SYST_HHS', wfm.Duration, 0)) AS SYST_HHS,
+        SUM(CASE
+                WHEN spr.SuperStateCode IN ('AGG_GRP - ATO_HHS', 'AGG_GRP - BRK_HHS', 'AGG_GRP - BVMT_HHS', 'AGG_GRP - LATE_HHS', 'AGG_GRP - LNCH_HHS', 'AGG_GRP - LOA_HHS',    'AGG_GRP - MEET_HHS', ' AGG_GRP - MOPD_HHS', 'AGG_GRP - NCNS_HHS', 'AGG_GRP - NORPT_HHS', 'AGG_GRP - PD_HOL_HHS', 'AGG_GRP - PRJ_HHS', 'AGG_GRP - PTOP_HHS',    'AGG_GRP - PTOU_HHS', 'AGG_GRP - SICK_HHS', 'AGG_GRP - S  USP_HHS', 'AGG_GRP - TERM_HHS', 'AGG_GRP - TGAT_HHS', 'AGG_GRP - TRNG_HHS', 'AGG_GRP - NORPT_HHS',   'AGG_GRP - UPTRNNONBILL_HHS', 'AGG_GRP - UPTRNBILL_HHS', 'AGG_GRP - NHTRNBILL_HHS', '  AGG_GRP - NHTRNNONBILL_HHS', 'AGG_GRP - UNATO_HHS', 'AGG_GRP -    UNDER_HHS', 'AGG_GRP - VACN_HHS', 'AGG_GRP - WORK', 'AGG_GRP - JURY_HHS', 'AGG_GRP - MOUP_HHS', 'AGG_GRP - WELLNESS', 'AGG_GRP -  SYST_HHS', 'AGG_GRP -   COVID_HHS', 'AGG_GRP - ATOSYST_HHS') THEN wfm.Duration
+                ELSE 0
+            END) AS SCHEDD_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - UPTRNNONBILL_HHS', wfm.Duration, 0)) AS UPTRNNONBILL_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - UPTRNBILL_HHS', wfm.Duration, 0)) AS UPTRNBILL_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - NHTRNBILL_HHS', wfm.Duration, 0)) AS NHTRNBILL_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - NHTRNNONBILL_HHS', wfm.Duration, 0)) AS NHTRNNONBILL_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - WELLNESS', wfm.Duration, 0)) AS WELLNESS_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - COVID_HHS', wfm.Duration, 0)) AS COVID_HHS,
+        SUM(IF(spr.SuperStateCode='AGG_GRP - ATOSYST_HHS', wfm.Duration, 0)) AS ATOSYST_HHS,
+    		wfm.InactiveInd,
+    		wfm.InactiveDate,
+    		wfm.InactiveReason,
+        wfm.SystemAgentLogin,
+        max(wfm.UpdateDate) MaxUpdateDate,        
+      FROM
+         ${ref("Wfm-factScheduleStateInterval")}  AS wfm  
+      INNER JOIN  ${ref("Ewfm-dimScheduleState")}  ss ON wfm.ScheduleStateId = ss.ScheduleStateId AND ss.PerspectiveID = 78
+        AND ss.InactiveInd = FALSE  
+      LEFT JOIN  ${ref("Ewfm-dimStateSuperStateMapping")}  ssm ON ss.ScheduleStateId = ssm.ScheduleStateId
+        AND SuperStateId != 471
+        AND ssm.InactiveInd = FALSE  
+      INNER JOIN  ${ref("Ewfm-dimSuperState")} spr ON ssm.SuperStateId = spr.SuperStateId
+        AND spr.InactiveInd = FALSE  
+      INNER JOIN  ${ref("System-dimSystem")} sy ON wfm.systemId = sy.systemId
+        AND sy.InactiveInd = FALSE  
+      INNER  JOIN  ${ref("System-dimSystem")}  psy ON wfm.ParentSystemId = psy.SystemId
+        AND psy.InactiveInd = FALSE  
+      INNER JOIN  ${ref("Location-dimTimeZone")} tz ON sy.TimeZoneId = tz.TimeZoneId
+        AND tz.InactiveInd = FALSE 
+       LEFT JOIN combined_employee_xref xref ON LOWER(xref.EmployeeCode) = LOWER(wfm.EmployeeCode)
+        AND wfm.SystemId = xref.SystemId
+        AND xref.SystemTypeCode = CASE
+                                    WHEN sy.systemTypeCode = 'EWFM' THEN 'EWFM'
+                                    ELSE 'External'
+                                END
+        AND wfm.scheduleDate BETWEEN xref.effectiveStartDate AND Xref.effectiveEndDate  
+      LEFT JOIN  ${ref("Employee-PersonAssignment")} epa ON NOT epa.InactiveInd
+        AND epa.EmployeeNumber = coalesce(xref.EmployeeNumber,cast (wfm.EmployeeId as string))
+        AND wfm.scheduleDate BETWEEN epa.effectiveStartDate AND epa.effectiveEndDate  
+        AND wfm.scheduleDate BETWEEN epa.effectiveStartDate AND epa.effectiveEndDate  
+      -- LEFT OUTER JOIN `EdwLog.ExtendedPO-FileMetadata` epfm ON wfm.systemId =epfm.SystemId
+      --   AND wfm.ParentSystemId = epfm.ParentSystemId
+      --   AND epfm.SubjectSubType = 'WFMSummary'
+      WHERE 1=1 
+      and SuperStateCode Like 'AGG_GRP%'
+        --AND epfm.SubjectSubType IS NULL
+        -- AND DATE(wfm.scheduleDate) BETWEEN DATE(vStartDate)
+				-- AND DATE(vEndDate)
+				-- AND IF(iParentSystemId IS NULL, 1=1, wfm.ParentSystemId = iParentSystemId)
+      GROUP BY 
+        wfm.IntervalLength,
+        UtcStartDateId,
+        UtcStartIntervalId,
+        UtcStartDateTime,
+        UtcEndDateId,
+        UtcEndIntervalId,
+        UtcEndDateTime,
+        SystemId,
+        SystemCode,
+        SystemName,
+        ParentSystemId,
+        ParentSystemCode,
+        ParentSystemName,
+        LocalDateTime,
+        SrcTimeZone,
+        UtcDate, 
+        SystemDateTime,
+        OracleId,
+        PersonGuId,
+        SupervisorOracleId,
+        SupervisorGuid,
+        LocationId,
+        ParentClientId,
+        ClientId,
+        TimeZoneId,
+        TimeZoneCode,
+        TimeZoneName,
+        TimeZoneOffset,
+    		wfm.InactiveInd,
+    	  wfm.InactiveDate,
+    	  wfm.InactiveReason,
+        wfm.SystemAgentLogin
+      )
+      , ScheduleStateIntervalHour AS
+      (
+      select 
+        SystemId,
+      	SystemCode,
+      	SystemName,
+        ParentSystemId,
+        ParentSystemCode,
+        ParentSystemName,
+        LocalDateTime,
+        SrcTimeZone, 
+        UtcDate,
+        UtcStartDateId, 
+        UtcStartIntervalId, 
+        UtcStartDateTime,
+        UtcEndDateId,
+        UtcEndIntervalId,
+        UtcEndDateTime,
+        SystemDateTime,
+        OracleId,
+        PersonGuId,
+        SupervisorOracleId,
+        SupervisorGuid,
+        LocationId,
+        ParentClientId,
+        ClientId,
+        TimeZoneId,
+        TimeZoneCode,
+        TimeZoneName,
+        TimeZoneOffset,
+        IntervalLength AS IntervalLengthMinutes,
+        LATE_HHS/60 AS   ScheduleLateMinutes,
+        LNCH_HHS/60  ScheduleBreakUnpaidMinutes,
+        MEET_HHS/60  ScheduleMeetingMinutes,
+        (TGAT_HHS +TRNG_HHS + UPTRNBILL_HHS+ UPTRNNONBILL_HHS + NHTRNBILL_HHS + NHTRNNONBILL_HHS)/60 ScheduleTotalTrainingMinutes,
+        (TGAT_HHS + UPTRNBILL_HHS + UPTRNNONBILL_HHS)/60   ScheduleTrainingMinutes,
+        (PRJ_HHS/60) 	AS ScheduleProjectMinutes,
+        (NCNS_HHS/60)  AS ScheduleNoCallNoShowMinutes,
+        (COVID_HHS/60) AS  ScheduleCOVIDMinutes,
+        (BVMT_HHS/60) AS  ScheduleBereavementMinutes,
+        (JURY_HHS/60) AS  ScheduleJuryMinutes,
+        (SYST_HHS/60) ScheduleSystemMinutes,
+        (TERM_HHS/60) AS ScheduleTermMinutes,
+        (UNK_HHS/60)  AS ScheduleUnknownMinutes,
+        (OVERTM_HHS + OVERTMBILL_HHS)/60 AS   ScheduleEXHRMinutes,
+        (PD_HOL_HHS/60) AS  ScheduleHolidayMinutes,
+        (PTOP_HHS + VACN_HHS)/60 SchedulePlannedTimeOffMinutes,
+        (LOA_HHS/60) ScheduleLeaveOfAbsenceMinutes,
+        (UNDER_HHS/60)  ScheduleVoluntaryTimeOffMinutes,
+        (UNATO_HHS + NCNS_HHS +LATE_HHS + SICK_HHS + PTOP_HHS + ATO_HHS + COVID_HHS + WELLNESS_HHS)/60 ScheduleTotalUnplannedAbsenceMinutes,
+        (UNATO_HHS + NCNS_HHS +LATE_HHS + SICK_HHS + PTOP_HHS)/60 AS  ScheduleUnapprovedMinutes,
+        (SICK_HHS + PTOU_HHS)/60 ScheduleSickMinutes,
+        (WELLNESS_HHS/60) ScheduleWellnessMinutes,
+        (WELLNESS_HHS+ SICK_HHS+PTOU_HHS)/60 AS  ScheduleWellnessandSickMinutes,
+        (SUSP_HHS/60)  ScheduleSuspendedMinutes,
+        (TGAT_HHS + NHTRNBILL_HHS +NHTRNNONBILL_HHS)/60 ScheduleNHTrainingMinutes,
+        (UNATO_HHS + NCNS_HHS +LATE_HHS + SICK_HHS + PTOU_HHS +  BVMT_HHS  + JURY_HHS+  LOA_HHS+ SUSP_HHS+TERM_HHS+  ATO_HHS + COVID_HHS + ATOSYST_HHS +   WELLNESS_HHS)/60 AS      ScheduleLostMinutes,
+        (MOPD_HHS + MOUP_HHS)/60  ScheduleManagerOverrideMinutes,
+        (LOA_HHS + ATO_HHS+ PD_HOL_HHS + VACN_HHS+PTOP_HHS+LATE_HHS +SICK_HHS + PTOU_HHS +UNATO_HHS + NCNS_HHS +WELLNESS_HHS+COVID_HHS+ATOSYST_HHS+MOPD_HHS+MOUP_HHS)/60 AS       ScheduleOutOfOfficeTotalMinutes,
+        (LOA_HHS + ATO_HHS+ PD_HOL_HHS + VACN_HHS+PTOP_HHS+COVID_HHS+ATOSYST_HHS+ WELLNESS_HHS+ UNDER_HHS)/60  ScheduleApprovedMinutes,
+        (ATO_HHS/60)  ScheduleApprovedTimeOffMinutes,
+        (UNATO_HHS+ PTOU_HHS)/60 ScheduleUnapprovedTimeOffMinutes,
+        (ATOSYST_HHS/60) AS  ScheduleApprovedTimeOffSystemMinutes,
+        CASE WHEN LATE_HHS > 0 THEN 1 ELSE 0 END  AS ScheduleLateCount,
+        (SCHEDD_HHS-   LNCH_HHS - OVERTM_HHS + OVERTMBILL_HHS)/60  ScheduleBeginningScheduledMinutes,
+        (SCHEDD_HHS/60) ScheduledwithBreakUnpaidMinutes,
+        (CASE WHEN SCHEDD_HHS - LNCH_HHS - (CASE WHEN SCHEDD_HHS = 
+          OVERTM_HHS THEN OVERTM_HHS - LNCH_HHS ELSE OVERTM_HHS 
+          END) < 0 THEN 0 ELSE SCHEDD_HHS - LNCH_HHS 
+        END)/60   ScheduleTotalScheduledMinutes,
+        (CASE WHEN SCHEDD_HHS = OVERTM_HHS + OVERTMBILL_HHS THEN 
+          OVERTM_HHS + OVERTMBILL_HHS - LNCH_HHS ELSE OVERTM_HHS + 
+          OVERTMBILL_HHS END)/60 ScheduleEXHRCheckMinutes,
+        (SCHEDD_HHS - LNCH_HHS - WORK_HHS)/60  ScheduleTotalExceptionsMinutes,
+        (BRK_HHS/60) AS  ScheduleBreakpaidMinutes,
+        (SCHEDD_HHS/60) AS SheduleHours,
+    		InactiveInd,
+    		InactiveDate,
+    		InactiveReason,
+        SystemAgentLogin,
+        MaxUpdateDate        
+      from 
+        ScheduleStateIntervalAgg
+      )
+      
+      SELECT
+        wfm.SystemId,
+        wfm.SystemCode,
+        wfm.SystemName,
+        wfm.ParentSystemId,
+        wfm.ParentSystemCode,
+        wfm.ParentSystemName,
+        wfm.LocalDateTime,
+        wfm.SrcTimeZone,
+        wfm.UtcDate,
+        wfm.UtcStartDateId,
+        wfm.UtcStartIntervalId,
+        wfm.UtcStartDateTime,
+        wfm.UtcEndDateId,
+        wfm.UtcEndIntervalId,
+        wfm.UtcEndDateTime,
+        wfm.SystemDateTime,
+        wfm.OracleId,
+        wfm.PersonGuId,
+        epa.FirstName,
+        epa.MiddleName,
+        epa.LastName,
+        wfm.SupervisorOracleId,
+        wfm.SupervisorGuid,
+        epa.SupervisorMiddleName,
+        epa.SupervisorFirstName,
+        epa.SupervisorLastName,
+        wfm.LocationId,
+        epa.GeoLocationCode AS LocationCode,
+        epa.GeoLocationName AS LocationName ,
+        epa.GeoLocationDescription AS LocationDescription,
+        wfm.ParentClientId,
+        epa.ParentClientCode,
+        epa.ParentClientName,
+        epa.ParentClientDescription,
+        wfm.ClientId,
+        epa.ClientCode,
+        epa.ClientName,
+        epa.ClientDescription,
+        epa.ProgramId,
+        epa.ProgramCode,
+        epa.ProgramName,
+        epa.ProgramDescription,
+        epa.ProgramTimeZone,
+        epa.ProjectId,
+        epa.ProjectCode,
+        epa.ProjectName,
+        epa.ProjectDescription,
+        wfm.SystemAgentLogin,
+        CAST(NULL AS INT64) NetScheduleMinutes,
+        wfm.ScheduleLateMinutes,
+        wfm.ScheduleBreakUnpaidMinutes,
+        wfm.ScheduleMeetingMinutes,
+        wfm.ScheduleTotalTrainingMinutes,
+        wfm.ScheduleTrainingMinutes,
+        wfm.ScheduleProjectMinutes,
+        wfm.ScheduleNoCallNoShowMinutes,
+        wfm.ScheduleCOVIDMinutes,
+        wfm.ScheduleBereavementMinutes,
+        wfm.ScheduleJuryMinutes,
+        wfm.ScheduleSystemMinutes,
+        wfm.ScheduleTermMinutes,
+        wfm.ScheduleUnknownMinutes,
+        wfm.ScheduleEXHRMinutes,
+        CAST(NULL AS INT64) ScheduleEXHRAbsenceMinutes,
+        wfm.ScheduleHolidayMinutes,
+        wfm.SchedulePlannedTimeOffMinutes,
+        wfm.ScheduleLeaveOfAbsenceMinutes,
+        wfm.ScheduleVoluntaryTimeOffMinutes,
+        wfm.ScheduleTotalUnplannedAbsenceMinutes,
+        wfm.ScheduleUnapprovedMinutes,
+        wfm.ScheduleSickMinutes,
+        wfm.ScheduleWellnessMinutes,
+        wfm.ScheduleWellnessandSickMinutes,
+        wfm.ScheduleSuspendedMinutes,
+        wfm.ScheduleNHTrainingMinutes,
+        wfm.ScheduleLostMinutes,
+        wfm.ScheduleManagerOverrideMinutes,
+        wfm.ScheduleOutOfOfficeTotalMinutes,
+        wfm.ScheduleApprovedMinutes,
+        wfm.ScheduleApprovedTimeOffMinutes,
+        wfm.ScheduleUnapprovedTimeOffMinutes,
+        CAST(NULL AS INT64) ScheduleSCScheduledMinutes,
+        CAST(NULL AS INT64) ScheduleSCScheduledCompMinutes,
+        CAST(NULL AS INT64) ScheduleDailyCount,
+        wfm.ScheduleApprovedTimeOffSystemMinutes,
+        wfm.ScheduleLateCount,
+        wfm.ScheduleBeginningScheduledMinutes,
+        wfm.ScheduledwithBreakUnpaidMinutes,
+        wfm.ScheduleTotalScheduledMinutes,
+        (SheduleHours - ScheduleBreakUnpaidMinutes - ScheduleOutOfOfficeTotalMinutes) AS ScheduleScheduledStaffMinutes,
+        CAST(NULL AS INT64) ScheduleScheduledWorkMinutes,
+        wfm.ScheduleEXHRCheckMinutes,
+        wfm.ScheduleTotalExceptionsMinutes,
+        wfm.ScheduleBreakpaidMinutes,
+        wfm.IntervalLengthMinutes,
+        session_user() AS CreateBy,
+        current_timestamp() AS CreateDate,
+        'dataform' AS CreateProcess,
+        session_user()  AS UpdateBy,
+          current_timestamp() AS UpdateDate,
+          'dataform' AS UpdateProcess,
+        wfm.InactiveInd,
+        wfm.InactiveDate,
+        COALESCE(wfm.InactiveReason,'') AS InactiveReason,
+        session_user() AS LoadBy,
+        current_timestamp() AS LoadDate,
+         'dataform' AS LoadProcess,
+         CAST(NULL AS FLOAT64) ScheduleOnlyTrainingMinutes,
+         CAST(NULL AS FLOAT64) ScheduleOnlyUnapprovedTimeOffMinutes,
+         CAST(NULL AS FLOAT64) ScheduleNonReportablesMinutes,
+         CAST(NULL AS FLOAT64) ScheduleWorkMinutes,
+      FROM 
+      ScheduleStateIntervalHour wfm
+      LEFT JOIN
+        ${ref("Employee-PersonAssignment")}  epa
+      ON
+        wfm.OracleId =epa.EmployeeNumber
+        AND wfm.SystemDateTime >= epa.EffectiveStartDate
+        AND wfm.SystemDateTime <= epa.EffectiveEndDate
+        AND epa.InactiveInd=FALSE
+      Qualify ROW_NUMBER() OVER (PARTITION BY SystemId,ParentSystemId,OracleId,UtcStartDateTime order by MaxUpdateDate desc )  = 1
+       
